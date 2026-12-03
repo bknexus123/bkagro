@@ -58,20 +58,27 @@ async function handleOrder(request, env) {
 
   let total = 0, rows = "";
   const itemLines = [];
-  let hasPreorder = false;
+  let hasPreorder = false, hasPcs = false;
   for (const it of items) {
-    const p = catalog[it.id], q = Number(it.quantity);
-    if (!p || p.coming || p.inquiry || !Number.isFinite(q) || q <= 0 || q > 200) return json({ success: false, error: "An item in your cart is no longer available. Please refresh the page and try again." }, 400);
-    const price = Number(p.price) || 0, line = price * q;
+    const p = catalog[it.id], q = Number(it.quantity), byPcs = it.unit === "pcs";
+    if (!p || p.coming || p.inquiry || !Number.isFinite(q) || q <= 0 || q > 200 || (byPcs && (!Number.isInteger(q) || !(Number(p.pieceGrams) > 0)))) return json({ success: false, error: "An item in your cart is no longer available. Please refresh the page and try again." }, 400);
+    const price = Number(p.price) || 0;
+        const line = byPcs ? 0 : price * q;   // chicken/duck by pieces: price set after weighing
     total += line;
-    const qty = qtyText(p, q);
+    if (byPcs) hasPcs = true;
+    const qty = byPcs ? `${q} pcs` : qtyText(p, q);
     if (p.preorder) hasPreorder = true;
-    itemLines.push(`${p.preorder ? "[PRE-ORDER] " : ""}${p.name} — ${qty}${price ? " — " + taka(line) : ""}`);
-    rows += `<tr><td style="padding:8px;border-bottom:1px solid #eee">${p.preorder ? `<b style="color:#8a6d1f">[PRE-ORDER]</b> ` : ""}${esc(p.name)}${p.bangla ? `<br><span style="color:#666">${esc(p.bangla)}</span>` : ""}</td>` +
+    itemLines.push(`${p.preorder ? "[PRE-ORDER] " : ""}${p.name} — ${qty}${byPcs ? " — price after weighing" : (price ? " — " + taka(line) : "")}`);
+    rows += `<tr><td style="padding:8px;border-bottom:1px solid #eee">${p.preorder ? `<b style="color:#8a6d1f">[PRE-ORDER]</b> ` : ""}${esc(p.name)}${p.bangla ? `<br><span style="color:#666">${esc(p.bangla)}</span>` : ""}${p.sku ? `<br><span style="color:#888;font-size:12px">SKU: ${esc(p.sku)}</span>` : ""}</td>` +
       `<td style="padding:8px;border-bottom:1px solid #eee">${esc(qty)}</td>` +
       `<td style="padding:8px;border-bottom:1px solid #eee">${price ? taka(price) + " / " + esc(p.unit) : "—"}</td>` +
-      `<td style="padding:8px;border-bottom:1px solid #eee">${price ? taka(line) : "—"}</td></tr>`;
+      `<td style="padding:8px;border-bottom:1px solid #eee">${byPcs ? "After weighing" : (price ? taka(line) : "—")}</td></tr>`;
   }
+  // Delivery: ৳80 below ৳5,000, free from ৳5,000.
+  const subtotal = total;
+  const delivery = subtotal > 0 && subtotal < 5000 ? 80 : 0;
+  total = subtotal + delivery;
+  itemLines.push(delivery ? `Delivery charge — ${taka(delivery)}` : "Delivery charge — Free");
 
   const now = new Date();
   const stamp = new Date(now.getTime() + 6 * 3600 * 1000).toISOString().slice(0, 16).replace("T", " ");
@@ -88,12 +95,14 @@ ${cell("Name", c.name)}${cell("Mobile", c.mobile)}${cell("Email", c.email)}</tab
 <h3>Delivery</h3><table style="border-collapse:collapse;width:100%">
 ${cell("House / Flat / Road", c.address)}${cell("Area / Upazila", c.area)}${cell("District", c.city)}${cell("Division", c.division)}${cell("Post Code", c.postcode)}${cell("Landmark", c.landmark)}${cell("Preferred delivery day", c.deliveryDate)}${cell("Order notes", c.special)}${spam ? cell("Note", spam) : ""}</table>
 <h3>Items</h3><table style="border-collapse:collapse;width:100%"><tr style="background:#f5f7f1"><th align="left" style="padding:8px">Product</th><th align="left" style="padding:8px">Quantity</th><th align="left" style="padding:8px">Price</th><th align="left" style="padding:8px">Amount</th></tr>${rows}</table>
-<h3>Estimated total: ${taka(total)}</h3>
-<p style="color:#666">Meat is billed on actual weight, so the final amount may change slightly. Delivery charge (if any) is not included.</p>
+<p style="margin:14px 0 4px">${hasPcs ? "Chicken/duck: price after weighing<br>" : ""}Subtotal${hasPcs ? " (other items)" : ""}: ${taka(subtotal)}<br>Delivery charge: ${delivery ? taka(delivery) : "Free (order ৳5,000 or more)"}</p>
+<h3 style="margin-top:4px">Estimated total: ${taka(total)}${hasPcs ? " + chicken/duck" : ""}</h3>
+${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 12px;color:#6b5a1e"><b>ORDER BY PIECES:</b> Chicken/duck were ordered by number of pieces and their price is NOT in the total above. Weigh the processed birds and tell the customer the price before delivery. If the full total reaches ৳5,000, delivery is free.</p>` : ""}
+<p style="color:#666">Meat is billed on actual weight, so the final amount may change slightly.</p>
 <p><a href="tel:${esc(c.mobile)}">📞 Call customer</a> &nbsp;·&nbsp; <a href="https://wa.me/88${esc(c.mobile)}">💬 WhatsApp customer</a></p></div>`;
 
   const from = env.ORDER_FROM || "orders@bkagrobd.com", to = env.ORDER_TO;
-  const subject = `${hasPreorder ? "PRE-ORDER · " : ""}New Order ${orderId} — ${oneLine(c.name)} — ${taka(total)}`;
+  const subject = `${hasPreorder ? "PRE-ORDER · " : ""}New Order ${orderId} — ${oneLine(c.name)} — ${taka(total)}${hasPcs ? " + chicken/duck" : ""}`;
   const replyTo = c.email && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email) ? `Reply-To: <${oneLine(c.email)}>` : null;
   const raw = [
     `From: BK Agro Orders <${from}>`, `To: <${to}>`, replyTo,

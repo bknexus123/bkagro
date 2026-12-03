@@ -536,3 +536,29 @@ body{background:#fdfcf9;color:#243c30}
 .detail-qty-line .detail-total{margin:0;font-size:18px;font-weight:700;color:#18341e}
 .qty-hint{display:block;margin-top:6px;color:#5d6858;font-family:'Kalpurush',serif;font-size:14px}
 .detail-buy{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* Round 5: kg + pieces, delivery charge */
+.kg-head,.pcs-head{font-size:13px;font-weight:700;color:#24432a;margin:2px 0 6px}
+.pcs-head small{font-weight:500;color:#6a7466}
+.pcs-block{margin-top:14px;padding-top:12px;border-top:1px dashed #d5dfcb}
+.pcs-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pcs-line .quantity{margin-bottom:8px}
+.pcs-total{font-size:13px;font-weight:700;color:#365e2e;margin-bottom:8px}
+.btn.btn-pcs{background:#fff;color:#2c4d1d;border:1.5px solid #6f8f3a}
+.btn.btn-pcs:hover{background:#edf4e4;color:#24431a}
+.pcs-note{font-size:12px!important;line-height:1.55!important;color:#6b5a1e!important;background:#fbf6e7;border:1px solid #efe2b8;border-radius:6px;padding:7px 9px;margin:8px 0 0!important}
+.pcs-tag{display:inline-block;background:#eaf3df;color:#38591b;border:1px solid #c7d9ad;border-radius:12px;font:700 11px/1 'Noto Sans Bengali',Arial,sans-serif;padding:4px 8px;vertical-align:middle;margin-left:4px}
+.est-row{display:flex;justify-content:space-between;font-size:14px;color:#2d4a33;padding:3px 0}
+.estimate strong{display:block;margin-top:8px;padding-top:8px;border-top:1px solid #d3e2c1}
+.free-hint{font-size:12px!important;color:#557a2a;margin:2px 0 4px!important}
+.detail-pcs{margin-top:16px;padding:14px 16px;border:1px dashed #c9d8b8;border-radius:10px;background:#fbfdf8}
+.detail-pcs .detail-buy{margin-top:10px}
+.product .btn.btn-pcs,.bk-clean-card .btn.btn-pcs{background:#fff!important;color:#2c4d1d!important;border:1.5px solid #6f8f3a!important;margin-top:2px}
+.product .btn.btn-pcs:hover,.bk-clean-card .btn.btn-pcs:hover{background:#edf4e4!important;color:#24431a!important}
+.product .btn.btn-pcs.added-flash{background:#3e611d!important;color:#fff!important}
+/* Round 6 */
+.sku{font:600 11px/1.4 Arial,sans-serif;color:#7b8576;letter-spacing:.3px;margin:2px 0 4px}
+.bk-clean-card .body>p.bird-note,.bird-note{display:block!important;font-size:12px!important;line-height:1.55!important;color:#6b5a1e!important;background:#fbf6e7;border:1px solid #efe2b8;border-radius:6px;padding:7px 9px;margin:0 0 10px!important;flex:0 0 auto!important}
+.detail-sku{font:600 12px Arial,sans-serif;color:#6f7a6a;letter-spacing:.4px;margin:-4px 0 10px}
+.plus-bird{font-size:13px;font-weight:700;color:#6b5a1e}
+.detail-total:empty{display:none}
+.cartitem .quantity{width:auto;min-width:118px}.cartitem .quantity span{white-space:nowrap;padding:0 6px}
