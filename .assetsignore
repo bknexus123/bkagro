@@ -1,0 +1,11 @@
+.git
+.github
+worker.js
+wrangler.jsonc
+wrangler.toml
+functions
+node_modules
+*.md
+*.txt
+.assetsignore
+!robots.txt
