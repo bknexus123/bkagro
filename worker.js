@@ -59,18 +59,22 @@ async function handleOrder(request, env) {
   let total = 0, rows = "";
   const itemLines = [];
   let hasPreorder = false, hasPcs = false;
+  const cutNotes = [];
   for (const it of items) {
     const p = catalog[it.id], q = Number(it.quantity), byPcs = it.unit === "pcs";
+    const CUT_NAMES = { curry: "Curry Piece (কারি পিস)", mix: "Mix Piece (মিক্স পিস)" };
+    const cut = it.cut && p && Array.isArray(p.cuts) && p.cuts.includes(it.cut) ? CUT_NAMES[it.cut] : "";
     if (!p || p.coming || p.inquiry || !Number.isFinite(q) || q <= 0 || q > 200 || (byPcs && (!Number.isInteger(q) || !(Number(p.pieceGrams) > 0)))) return json({ success: false, error: "An item in your cart is no longer available. Please refresh the page and try again." }, 400);
     const price = Number(p.price) || 0;
         const line = byPcs ? 0 : price * q;   // chicken/duck by pieces: price set after weighing
     total += line;
     if (byPcs) hasPcs = true;
     const qty = byPcs ? `${q} pcs` : qtyText(p, q);
+    if (cut) cutNotes.push(`${p.name}: ${q} kg ${cut}`);
     if (p.preorder) hasPreorder = true;
-    itemLines.push(`${p.preorder ? "[PRE-ORDER] " : ""}${p.name} — ${qty}${byPcs ? " — price after weighing" : (price ? " — " + taka(line) : "")}`);
+    itemLines.push(`${p.preorder ? "[PRE-ORDER] " : ""}${p.name} — ${qty}${byPcs ? " — price after weighing" : (price ? " — " + taka(line) : "")}${cut ? " — " + cut : ""}`);
     rows += `<tr><td style="padding:8px;border-bottom:1px solid #eee">${p.preorder ? `<b style="color:#8a6d1f">[PRE-ORDER]</b> ` : ""}${esc(p.name)}${p.bangla ? `<br><span style="color:#666">${esc(p.bangla)}</span>` : ""}${p.sku ? `<br><span style="color:#888;font-size:12px">SKU: ${esc(p.sku)}</span>` : ""}</td>` +
-      `<td style="padding:8px;border-bottom:1px solid #eee">${esc(qty)}</td>` +
+      `<td style="padding:8px;border-bottom:1px solid #eee">${esc(qty)}${cut ? `<br><b>${esc(cut)}</b>` : ""}</td>` +
       `<td style="padding:8px;border-bottom:1px solid #eee">${price ? taka(price) + " / " + esc(p.unit) : "—"}</td>` +
       `<td style="padding:8px;border-bottom:1px solid #eee">${byPcs ? "After weighing" : (price ? taka(line) : "—")}</td></tr>`;
   }
@@ -93,7 +97,7 @@ ${hasPreorder ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:1
 <h3>Customer</h3><table style="border-collapse:collapse;width:100%">
 ${cell("Name", c.name)}${cell("Mobile", c.mobile)}${cell("Email", c.email)}</table>
 <h3>Delivery</h3><table style="border-collapse:collapse;width:100%">
-${cell("House / Flat / Road", c.address)}${cell("Area / Upazila", c.area)}${cell("District", c.city)}${cell("Division", c.division)}${cell("Post Code", c.postcode)}${cell("Landmark", c.landmark)}${cell("Preferred delivery day", c.deliveryDate)}${cell("Order notes", c.special)}${spam ? cell("Note", spam) : ""}</table>
+${cell("House / Flat / Road", c.address)}${cell("Area / Upazila", c.area)}${cell("District", c.city)}${cell("Division", c.division)}${cell("Post Code", c.postcode)}${cell("Landmark", c.landmark)}${cell("Preferred delivery day", c.deliveryDate)}${cell("Meat cut", cutNotes.join(" · "))}${cell("Order notes", c.special)}${spam ? cell("Note", spam) : ""}</table>
 <h3>Items</h3><table style="border-collapse:collapse;width:100%"><tr style="background:#f5f7f1"><th align="left" style="padding:8px">Product</th><th align="left" style="padding:8px">Quantity</th><th align="left" style="padding:8px">Price</th><th align="left" style="padding:8px">Amount</th></tr>${rows}</table>
 <p style="margin:14px 0 4px">${hasPcs ? "Chicken/duck: price after weighing<br>" : ""}Subtotal${hasPcs ? " (other items)" : ""}: ${taka(subtotal)}<br>Delivery charge: ${delivery ? taka(delivery) : "Free (order ৳5,000 or more)"}</p>
 <h3 style="margin-top:4px">Estimated total: ${taka(total)}${hasPcs ? " + chicken/duck" : ""}</h3>
@@ -126,7 +130,7 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
           address: c.address, area: c.area || "", district: c.city || "", division: c.division || "",
           postcode: c.postcode || "", landmark: c.landmark || "", deliveryDay: c.deliveryDate || "",
           items: itemLines.join("\n"), total,
-          notes: [c.special, spam].filter(Boolean).join(" | ")
+          notes: [cutNotes.join("\n"), c.special, spam].filter(Boolean).join("\n")
         })
       }).then(async r => {
         const body = await r.json().catch(() => ({}));

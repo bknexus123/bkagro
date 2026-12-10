@@ -30,6 +30,7 @@
       '<label>Name *<input name="name" autocomplete="name" required maxlength="200"></label>' +
       '<label>Mobile *<input name="mobile" type="tel" inputmode="numeric" placeholder="01XXXXXXXXX" autocomplete="tel" required maxlength="11"></label>' +
       '<label>Email <span class="optional">(optional)</span><input name="email" type="email" autocomplete="email" maxlength="200"></label>' +
+      '<div class="inq-cut" hidden><span>Cut *</span><label class="inq-radio"><input type="radio" name="cut" value="Curry Piece (কারি পিস)" checked> Curry Piece <small lang="bn">কারি পিস</small></label><label class="inq-radio"><input type="radio" name="cut" value="Mix Piece (মিক্স পিস)"> Mix Piece <small lang="bn">মিক্স পিস</small></label></div>' +
       '<label>Quantity wanted <span class="optional">(optional)</span><input name="quantity" placeholder="যেমন: ৫ কেজি" maxlength="100"></label>' +
       '<label>Message <span class="optional">(optional)</span><textarea name="message" rows="3" maxlength="1500"></textarea></label>' +
       '<input class="inq-hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">' +
@@ -52,6 +53,7 @@
     box.querySelector('.inq-sub').innerHTML = esc(p.bangla) + (p.price ? ' · ৳ ' + Number(p.price).toLocaleString('en-BD') + ' / ' + esc(p.unit || 'kg') : '') +
       '<br>পাওয়া যাবে কিনা জানতে নিচের ফর্মটি পাঠান। আমরা যোগাযোগ করে জানিয়ে দেব।';
     f.product.value = p.id;
+    box.querySelector('.inq-cut').hidden = !(p.cuts && p.cuts.length);
     var saved = {};
     try { saved = JSON.parse(localStorage.getItem('bk_customer') || '{}'); } catch (e) {}
     if (!f.name.value && saved.name) f.name.value = saved.name;
@@ -73,10 +75,11 @@
 
   function submit(e) {
     e.preventDefault();
+    var p0;
     var f = e.target, st = box.querySelector('.inq-status'), btn = f.querySelector('button[type=submit]');
     var d = {
       product: f.product.value, name: f.name.value.trim(), mobile: f.mobile.value.replace(/\D/g, ''),
-      email: f.email.value.trim(), quantity: f.quantity.value.trim(), message: f.message.value.trim(), website: f.website.value
+      email: f.email.value.trim(), quantity: f.quantity.value.trim(), message: ((p0 = product(f.product.value)) && p0.cuts ? 'Cut: ' + ((f.querySelector('input[name=cut]:checked') || {}).value || '') + (f.message.value.trim() ? '\n' : '') : '') + f.message.value.trim(), website: f.website.value
     };
     if (!d.name) { st.textContent = 'Please enter your name.'; st.className = 'inq-status err'; f.name.focus(); return; }
     if (!/^01\d{9}$/.test(d.mobile)) { st.textContent = 'Please enter a valid 11-digit mobile number (01XXXXXXXXX).'; st.className = 'inq-status err'; f.mobile.focus(); return; }
