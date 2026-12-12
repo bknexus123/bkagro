@@ -578,3 +578,5 @@ body{background:#fdfcf9;color:#243c30}
 .inq-radio{display:flex!important;align-items:center;gap:6px;font-weight:600;flex-direction:row!important}
 .inq-radio input{width:auto!important;margin:0}
 .inq-radio small{color:#6a7466;font-weight:500}
+.cut-pick.single .cut-opts{max-width:180px}
+#emailStatus{white-space:pre-line}
