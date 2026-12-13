@@ -1,7 +1,8 @@
 // BK Agro Worker
 // - Serves the website files
 // - POST /api/order: emails every order to BK Agro through Cloudflare Email Routing,
-//   and adds it as a row in the BK Agro Orders Google Sheet (SHEET_URL + SHEET_TOKEN secrets)
+//   and adds it as a row in the BK Agro Orders Google Sheet (SHEET_URL + SHEET_TOKEN secrets),
+//   and posts a summary to the BK Agro WhatsApp group (WA_SEND_URL + WA_GROUP_ID secrets, optional)
 //   (no outside service, no API key, no activation emails)
 // Product names and prices are read live from assets/products.js, so the email
 // always matches the website after you change a price.
@@ -66,17 +67,18 @@ async function handleOrder(request, env) {
     const cut = it.cut && p && Array.isArray(p.cuts) && p.cuts.includes(it.cut) ? CUT_NAMES[it.cut] : "";
     if (!p || p.coming || p.inquiry || !Number.isFinite(q) || q <= 0 || q > 200 || (byPcs && (!Number.isInteger(q) || !(Number(p.pieceGrams) > 0)))) return json({ success: false, error: "An item in your cart is no longer available. Please refresh the page and try again." }, 400);
     const price = Number(p.price) || 0;
-        const line = byPcs ? 0 : price * q;   // chicken/duck by pieces: price set after weighing
+    const pieceKg = byPcs ? Number(p.pieceGrams) / 1000 : 0;   // Raj Hash: each piece counted as 3 kg
+    const line = byPcs ? Math.round(price * pieceKg * q) : price * q;
     total += line;
     if (byPcs) hasPcs = true;
-    const qty = byPcs ? `${q} pcs` : qtyText(p, q);
+    const qty = byPcs ? `${q} pcs (≈ ${+(pieceKg * q).toFixed(2)} kg)` : qtyText(p, q);
     if (cut) cutNotes.push(`${p.name}: ${q} kg ${cut}`);
     if (p.preorder) hasPreorder = true;
-    itemLines.push(`${p.preorder ? "[PRE-ORDER] " : ""}${p.name} — ${qty}${byPcs ? " — price after weighing" : (price ? " — " + taka(line) : "")}${cut ? " — " + cut : ""}`);
+    itemLines.push(`${p.preorder ? "[PRE-ORDER] " : ""}${p.name} — ${qty}${price ? " — " + taka(line) : ""}${cut ? " — " + cut : ""}`);
     rows += `<tr><td style="padding:8px;border-bottom:1px solid #eee">${p.preorder ? `<b style="color:#8a6d1f">[PRE-ORDER]</b> ` : ""}${esc(p.name)}${p.bangla ? `<br><span style="color:#666">${esc(p.bangla)}</span>` : ""}${p.sku ? `<br><span style="color:#888;font-size:12px">SKU: ${esc(p.sku)}</span>` : ""}</td>` +
       `<td style="padding:8px;border-bottom:1px solid #eee">${esc(qty)}${cut ? `<br><b>${esc(cut)}</b>` : ""}</td>` +
       `<td style="padding:8px;border-bottom:1px solid #eee">${price ? taka(price) + " / " + esc(p.unit) : "—"}</td>` +
-      `<td style="padding:8px;border-bottom:1px solid #eee">${byPcs ? "After weighing" : (price ? taka(line) : "—")}</td></tr>`;
+      `<td style="padding:8px;border-bottom:1px solid #eee">${price ? taka(line) : "—"}${byPcs ? `<br><span style="color:#888;font-size:12px">${pieceKg} kg per piece</span>` : ""}</td></tr>`;
   }
   // Delivery: ৳80 below ৳5,000, free from ৳5,000.
   const subtotal = total;
@@ -99,14 +101,14 @@ ${cell("Name", c.name)}${cell("Mobile", c.mobile)}${cell("Email", c.email)}</tab
 <h3>Delivery</h3><table style="border-collapse:collapse;width:100%">
 ${cell("House / Flat / Road", c.address)}${cell("Area / Upazila", c.area)}${cell("District", c.city)}${cell("Division", c.division)}${cell("Post Code", c.postcode)}${cell("Landmark", c.landmark)}${cell("Preferred delivery day", c.deliveryDate)}${cell("Meat cut", cutNotes.join(" · "))}${cell("Order notes", c.special)}${spam ? cell("Note", spam) : ""}</table>
 <h3>Items</h3><table style="border-collapse:collapse;width:100%"><tr style="background:#f5f7f1"><th align="left" style="padding:8px">Product</th><th align="left" style="padding:8px">Quantity</th><th align="left" style="padding:8px">Price</th><th align="left" style="padding:8px">Amount</th></tr>${rows}</table>
-<p style="margin:14px 0 4px">${hasPcs ? "Raj Hash (goose): price after weighing<br>" : ""}Subtotal${hasPcs ? " (other items)" : ""}: ${taka(subtotal)}<br>Delivery charge: ${delivery ? taka(delivery) : "Free (order ৳5,000 or more)"}</p>
-<h3 style="margin-top:4px">Estimated total: ${taka(total)}${hasPcs ? " + Raj Hash" : ""}</h3>
-${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 12px;color:#6b5a1e"><b>ORDER BY PIECES:</b> Raj Hash (goose) was ordered by number of pieces and its price is NOT in the total above. Weigh the processed geese and tell the customer the price before delivery. If the full total reaches ৳5,000, delivery is free.</p>` : ""}
+<p style="margin:14px 0 4px">Subtotal: ${taka(subtotal)}<br>Delivery charge: ${delivery ? taka(delivery) : "Free (order ৳5,000 or more)"}</p>
+<h3 style="margin-top:4px">Estimated total: ${taka(total)}</h3>
+${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 12px;color:#6b5a1e"><b>RAJ HASH BY PIECES:</b> each goose is counted as 3 kg in the total above. Weigh the processed geese and tell the customer if the final price changes.</p>` : ""}
 <p style="color:#666">Meat is billed on actual weight, so the final amount may change slightly.</p>
 <p><a href="tel:${esc(c.mobile)}">📞 Call customer</a> &nbsp;·&nbsp; <a href="https://wa.me/88${esc(c.mobile)}">💬 WhatsApp customer</a></p></div>`;
 
   const from = env.ORDER_FROM || "orders@bkagrobd.com", to = env.ORDER_TO;
-  const subject = `${hasPreorder ? "PRE-ORDER · " : ""}New Order ${orderId} — ${oneLine(c.name)} — ${taka(total)}${hasPcs ? " + Raj Hash" : ""}`;
+  const subject = `${hasPreorder ? "PRE-ORDER · " : ""}New Order ${orderId} — ${oneLine(c.name)} — ${taka(total)}`;
   const replyTo = c.email && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email) ? `Reply-To: <${oneLine(c.email)}>` : null;
   const raw = [
     `From: BK Agro Orders <${from}>`, `To: <${to}>`, replyTo,
@@ -139,7 +141,34 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
       }, err => { console.error("Order sheet failed:", err && err.message); return false; })
     : Promise.resolve(false);
 
-  const [emailOk, sheetOk] = await Promise.all([emailJob, sheetJob]);
+  // 3) Message to the BK Agro WhatsApp group. Optional: it never blocks or fails the order.
+  const waText = [
+    `🛒 *BK Agro · New Order*${hasPreorder ? " (Pre-Order)" : ""}`,
+    `*${orderId}*  ·  ${stamp}`,
+    "",
+    `👤 ${oneLine(c.name)}`,
+    `📞 ${oneLine(c.mobile)}`,
+    `📍 ${[c.address, c.area, c.city, c.landmark ? "Near " + c.landmark : "", c.postcode].map(oneLine).filter(Boolean).join(", ")}`,
+    c.deliveryDate ? `🚚 Delivery: ${oneLine(c.deliveryDate)}` : "",
+    "",
+    ...itemLines.map(l => "• " + l.replace(/^\[PRE-ORDER\] /, "")),
+    "",
+    `💰 *Total: ${taka(total)}*`,
+    [cutNotes.join(" · "), c.special].filter(Boolean).length ? `📝 ${[cutNotes.join(" · "), oneLine(c.special)].filter(Boolean).join(" · ")}` : ""
+  ].filter((l, i, a) => l !== "" || (a[i - 1] !== "" && i > 0)).join("\n").trim();
+  const waJob = (env.WA_SEND_URL && env.WA_GROUP_ID)
+    ? Promise.race([
+        fetch(env.WA_SEND_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ chatId: env.WA_GROUP_ID, message: waText })
+        }).then(r => { if (!r.ok) console.error("WhatsApp group message failed:", r.status); return r.ok; },
+                err => { console.error("WhatsApp group message failed:", err && err.message); return false; }),
+        new Promise(res => setTimeout(() => res(false), 8000))
+      ])
+    : Promise.resolve(false);
+
+  const [emailOk, sheetOk] = await Promise.all([emailJob, sheetJob, waJob]);
   if (!emailOk && !sheetOk) {
     return json({ success: false, error: `We could not send your order right now. Please order on WhatsApp: ${WA}.` }, 502);
   }

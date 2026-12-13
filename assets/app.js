@@ -179,3 +179,24 @@ window.PCS_NOTE_TEXT='রাজহাঁসের '+BIRD_PRICE_NOTE;
 /* Round 10: beef offers Curry Piece only (cut list comes from each product's "cuts") */
 function cutPicker(id){const p=P.find(x=>x.id===id),cs=(p&&p.cuts)||Object.keys(CUTS);return `<div class="cut-pick${cs.length===1?' single':''}" data-cutfor="${id}" role="radiogroup" aria-label="Cut"><span class="cut-label" lang="bn">কাট</span><div class="cut-opts">${cs.map((c,i)=>`<button type="button" class="cut-opt${i===0?' on':''}" data-cut="${c}" role="radio" aria-checked="${i===0}" onclick="pickCut(this)">${CUTS[c].en}<small lang="bn">${CUTS[c].bn}</small></button>`).join('')}</div></div>`}
 (function(){let ch=false;Object.keys(cart).forEach(k=>{const h=k.indexOf('#');if(h<0)return;const id=k.slice(0,h),c=k.slice(h+1),p=P.find(x=>x.id===id);if(p&&p.cuts&&!p.cuts.includes(c)){const nk=id+'#'+p.cuts[0];cart[nk]=(cart[nk]||0)+cart[k];delete cart[k];ch=true}});if(ch)try{localStorage.setItem('bk_cart',JSON.stringify(cart))}catch(e){}})();
+
+
+/* Round 11: Raj Hash by pieces is priced at 3 kg per piece and added to the total like everything else */
+const RAJ_NOTE2='রাজহাঁস সাধারণত এক পিস ২.৫ থেকে ৩ কেজির মতো হয়ে থাকে। দাম দেখানো হয়েছে প্রতি পিস ৩ কেজি ধরে; প্রসেসের পর প্রকৃত ওজন অনুযায়ী চূড়ান্ত দাম সামান্য কম-বেশি হতে পারে।';
+function birdNote(p){return p&&p.id==='raj-hash'?RAJ_NOTE2:BIRD_PRICE_NOTE}
+window.PCS_NOTE_TEXT=RAJ_NOTE2;
+function lineTotal(k,n){const i=keyInfo(k);if(!i.p)return 0;return i.pcs?piecePrice(i.p,n):i.p.price*n}
+function lineQty(k,n){const i=keyInfo(k);return (i.pcs?pcsText(n)+' (≈ '+pieceKg(i.p,n)+' kg)':unit(i.p,n))+(i.cut?' · '+cutLabel(i.cut):'')}
+function linePrice(k,n){const i=keyInfo(k);return i.pcs?`${money(i.p.price)} / kg × ${pieceKg(i.p,1)} kg প্রতি পিস · ${money(lineTotal(k,n))}`:`${money(i.p.price)} / ${i.p.unit} · ${money(lineTotal(k,n))}`}
+function priceRows(){const s=itemsSubtotal(),f=deliveryFee(s),b=hasPcsInCart();return `<div class="estimate"><div class="est-row"><span>Subtotal</span><span>${money(s)}</span></div><div class="est-row"><span>Delivery charge</span><span>${f?money(f):'Free'}</span></div>${f?`<p class="free-hint" lang="bn">আর ${money(FREE_DELIVERY_MIN-s)}-এর পণ্য যোগ করলে ডেলিভারি ফ্রি।</p>`:''}<strong>Estimated total: ${money(s+f)}</strong>${b?`<p class="pcs-note" lang="bn">${RAJ_NOTE2}</p>`:''}<p>${WEIGHT_NOTE}</p><p class="small" lang="bn">৳৫,০০০-এর নিচে অর্ডারে ৳৮০ ডেলিভারি চার্জ; ৳৫,০০০ বা তার বেশি হলে ডেলিভারি ফ্রি।</p></div>`}
+function renderCart(){
+ let el=$('#cartlist');if(!el)return;const ks=cartKeys();
+ el.innerHTML=ks.length?ks.map(k=>{const {p,pcs}=keyInfo(k),n=cart[k];return `<div class="cartitem"><div class="cartrow"><img src="images/${p.image}" alt=""><div><b>${p.name}</b>${p.preorder?' <span class="preorder-tag">Pre-Order</span>':''}<div class="sku">SKU: ${p.sku||''}</div><div class="small">${lineQty(k,n)}</div><div class="line-price">${linePrice(k,n)}</div></div></div><div class="quantity"><button onclick="change('${k}',-1)">−</button><span>${pcs?pcsText(n):(p.unit==='kg'?n+' kg':n)}</span><button onclick="change('${k}',1)">+</button></div></div>`}).join('')+priceRows():'<div class="empty">Your cart is empty.</div>';
+ let btn=$('#goCheckout');if(btn)btn.style.display=ks.length?'inline-flex':'none';
+}
+function renderSummary(){
+ let el=$('#summary');if(!el)return;const ks=cartKeys();
+ el.innerHTML=ks.length?ks.map(k=>{const {p}=keyInfo(k),n=cart[k];return `<p><b>${p.name}</b>${p.preorder?' <span class="preorder-tag">Pre-Order</span>':''}<br><span class="sku">SKU: ${p.sku||''}</span><br><span class="small">${lineQty(k,n)} · ${linePrice(k,n)}</span></p>`}).join('')+priceRows():'Your cart is empty';
+ let beef=$('#beefNote');if(beef)beef.style.display=cart.beef?'block':'none';
+ if(typeof preorderBanner==='function')preorderBanner();
+}

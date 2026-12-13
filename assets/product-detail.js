@@ -23,7 +23,7 @@ document.addEventListener('DOMContentLoaded',()=>{
  const isW=!p.eggs;let n=1;const key=p.pieceGrams?p.id+'@pcs':p.id;
  const wt=k=>{if(p.pieceGrams)return k+' pcs';if(!p.grams)return k+' kg';const g=p.grams*k;return g>=1000?(+(g/1000).toFixed(2))+' kg':g+' g'};
  const val=()=>isW?n:Math.max(1,Math.min(100,parseInt(input.value,10)||1));
- const show=()=>{const k=val();if(isW)input.value=wt(k);if(totalEl)totalEl.textContent=p.pieceGrams?'':'Total: ৳ '+(p.price*k).toLocaleString('en-BD')+(isW?' ('+wt(k)+')':(p.eggs?' ('+k+(k>1?' boxes':' box')+')':''));};
+ const show=()=>{const k=val();if(isW)input.value=wt(k);if(totalEl)totalEl.textContent=p.pieceGrams?'Total: ৳ '+Math.round(p.price*p.pieceGrams*k/1000).toLocaleString('en-BD')+' ('+k+' pcs ≈ '+(+(p.pieceGrams*k/1000).toFixed(2))+' kg)':'Total: ৳ '+(p.price*k).toLocaleString('en-BD')+(isW?' ('+wt(k)+')':(p.eggs?' ('+k+(k>1?' boxes':' box')+')':''));};
  const set=k=>{k=Math.max(1,Math.min(100,k));if(isW)n=k;else input.value=k;show();};
  document.getElementById('detailMinus').onclick=()=>set(val()-1);
  document.getElementById('detailPlus').onclick=()=>set(val()+1);

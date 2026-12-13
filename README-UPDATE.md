@@ -9,3 +9,12 @@ BK AGRO — December product release
 - The claim organic has NOT been added: organic certification is not established.
 - Email API: Cloudflare Pages Functions at /api/order. Set RESEND_API_KEY and verified ORDER_FROM_EMAIL; test on deployed Cloudflare Pages. ZIP alone cannot send live email.
 - The site is a static preview; form submission requires live deployment.
+
+UPDATE — 13 Dec 2026
+- Raj Hash (by pieces) is now priced at 3 kg per piece and added to the cart, checkout, email and Google Sheet total.
+- Every website order can also be posted to the BK Agro WhatsApp group. This needs two Cloudflare secrets on the "bkagro" Worker
+  (Settings → Variables and Secrets → Add, type "Secret"):
+    WA_SEND_URL  = the send-message address from your WhatsApp sending service (for example Green API "sendMessage" URL, which includes its token)
+    WA_GROUP_ID  = the group's ID from that service (looks like 1203630xxxxxxxx@g.us)
+  Until both are set, nothing is sent to WhatsApp and orders work exactly as before (email + Google Sheet).
+  A WhatsApp failure never stops an order.
