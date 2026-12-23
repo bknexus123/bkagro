@@ -3,6 +3,7 @@
 // - POST /api/order: emails every order to BK Agro through Cloudflare Email Routing,
 //   and adds it as a row in the BK Agro Orders Google Sheet (SHEET_URL + SHEET_TOKEN secrets),
 //   and posts a summary to the BK Agro WhatsApp group (WA_SEND_URL + WA_GROUP_ID secrets, optional)
+//   and texts the customer an order confirmation through the Green Heritage IT SMS panel (SMS_API_KEY secret + SMS_MASK, optional)
 //   (no outside service, no API key, no activation emails)
 // Product names and prices are read live from assets/products.js, so the email
 // always matches the website after you change a price.
@@ -14,6 +15,38 @@ const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": 
 const taka = n => "৳" + Number(n).toLocaleString("en-US", { maximumFractionDigits: 2 });
 const oneLine = v => String(v ?? "").replace(/[\r\n]+/g, " ").trim();
 const WA = "+880 1342-117777";
+
+// Customer SMS (Green Heritage IT panel). Short English product names keep each SMS small; never include prices.
+const SMS_NAMES = {
+  "layer-eggs": "Layer Eggs", "pakistani-eggs": "Pakistani Eggs", "deshi-eggs": "Deshi Eggs", "duck-eggs": "Duck Eggs",
+  "deshi-skin": "Deshi Chicken (with skin)", "deshi-skinless": "Deshi Chicken (without skin)",
+  "pakistani-skin": "Pakistani Chicken (with skin)", "pakistani-skinless": "Pakistani Chicken (without skin)",
+  "pati-hash": "Pati Duck", "raj-hash": "Raj Hash", "beijing-hash": "Beijing Duck", "china-hash": "China Duck",
+  "belgium-hash": "Belgium Duck", "beef": "Beef", "buffalo": "Buffalo Meat"
+};
+function smsQty(p, q, byPcs) {
+  if (byPcs) return `${q} pc${q > 1 ? "s" : ""}`;
+  if (p.unit === "box") return `${q} box${q > 1 ? "es" : ""}`;
+  return qtyText(p, q);
+}
+async function sendSms(env, mobile, message) {
+  // Green Heritage IT SMS panel (sms.greenheritageit.com), masking SMS, transactional ("T").
+  if (!env.SMS_API_KEY || !env.SMS_MASK || !/^01\d{9}$/.test(mobile)) return false;
+  const params = new URLSearchParams({
+    apiKey: env.SMS_API_KEY, maskName: env.SMS_MASK, transactionType: "T", campaignId: "",
+    mobileNo: "88" + mobile, message
+  });
+  try {
+    const r = await Promise.race([
+      fetch("http://sms.greenheritageit.com/smsapi?" + params.toString()),
+      new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))
+    ]);
+    const body = await r.json().catch(() => ({}));
+    if (String(body.status).toLowerCase() === "success") return true;
+    console.error("Customer SMS failed:", r.status, body.status || "", body.message || "");
+    return false;
+  } catch (err) { console.error("Customer SMS failed:", err && err.message); return false; }
+}
 
 function b64(str) {
   const bytes = new TextEncoder().encode(str);
@@ -58,7 +91,7 @@ async function handleOrder(request, env) {
   catch (e) { console.error("Catalog load failed", e && e.message); return json({ success: false, error: `We could not read the product list. Please order on WhatsApp: ${WA}.` }, 500); }
 
   let total = 0, rows = "";
-  const itemLines = [];
+  const itemLines = [], smsItems = [];
   let hasPreorder = false, hasPcs = false;
   const cutNotes = [];
   for (const it of items) {
@@ -74,6 +107,7 @@ async function handleOrder(request, env) {
     const qty = byPcs ? `${q} pcs (≈ ${+(pieceKg * q).toFixed(2)} kg)` : qtyText(p, q);
     if (cut) cutNotes.push(`${p.name}: ${q} kg ${cut}`);
     if (p.preorder) hasPreorder = true;
+    smsItems.push(`${SMS_NAMES[p.id] || p.name} ${smsQty(p, q, byPcs)}`);
     itemLines.push(`${p.preorder ? "[PRE-ORDER] " : ""}${p.name} — ${qty}${price ? " — " + taka(line) : ""}${cut ? " — " + cut : ""}`);
     rows += `<tr><td style="padding:8px;border-bottom:1px solid #eee">${p.preorder ? `<b style="color:#8a6d1f">[PRE-ORDER]</b> ` : ""}${esc(p.name)}${p.bangla ? `<br><span style="color:#666">${esc(p.bangla)}</span>` : ""}${p.sku ? `<br><span style="color:#888;font-size:12px">SKU: ${esc(p.sku)}</span>` : ""}</td>` +
       `<td style="padding:8px;border-bottom:1px solid #eee">${esc(qty)}${cut ? `<br><b>${esc(cut)}</b>` : ""}</td>` +
@@ -121,8 +155,21 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
   const emailJob = env.ORDER_EMAIL.send(new EmailMessage(from, to, raw))
     .then(() => true, err => { console.error("Order email failed:", err && err.message); return false; });
 
+  // 2b) Order confirmation SMS to the customer (no amounts: final price depends on actual weight).
+  const smsText = [
+    `Dear ${oneLine(c.name).slice(0, 30)}, thank you for ordering from BK Agro.`,
+    `Order: ${orderId}`,
+    `Items: ${smsItems.join(", ")}`,
+    "Your order is confirmed. We will contact you before delivery.",
+    "Help: 01342-117777",
+    "- BK Agro"
+  ].join("\n");
+  // The panel takes at most 3 SMS parts (459 GSM characters) per message: shorten the item list if needed.
+  const smsShort = smsText.length <= 450 ? smsText : smsText.replace(/Items: .*/, `Items: ${smsItems.length} items (details by phone)`);
+  const smsJob = sendSms(env, c.mobile, smsShort);
+
   const sheetJob = (env.SHEET_URL && env.SHEET_TOKEN)
-    ? fetch(env.SHEET_URL, {
+    ? smsJob.then(smsOk => fetch(env.SHEET_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         redirect: "follow",
@@ -132,9 +179,10 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
           address: c.address, area: c.area || "", district: c.city || "", division: c.division || "",
           postcode: c.postcode || "", landmark: c.landmark || "", deliveryDay: c.deliveryDate || "",
           items: itemLines.join("\n"), total,
-          notes: [cutNotes.join("\n"), c.special, spam].filter(Boolean).join("\n")
+          notes: [cutNotes.join("\n"), c.special, spam].filter(Boolean).join("\n"),
+          smsLog: smsOk ? `Confirmation SMS sent ${stamp}` : ""
         })
-      }).then(async r => {
+      })).then(async r => {
         const body = await r.json().catch(() => ({}));
         if (!body.ok) console.error("Order sheet failed:", r.status, body.error || "");
         return !!body.ok;

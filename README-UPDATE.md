@@ -18,3 +18,11 @@ UPDATE — 13 Dec 2026
     WA_GROUP_ID  = the group's ID from that service (looks like 1203630xxxxxxxx@g.us)
   Until both are set, nothing is sent to WhatsApp and orders work exactly as before (email + Google Sheet).
   A WhatsApp failure never stops an order.
+
+UPDATE — 23 Dec 2026: customer SMS (Green Heritage IT panel)
+- After every website order the customer gets an order-confirmation SMS (English, no amounts: order number + items only).
+- Needs two settings on the "bkagro" Worker (Cloudflare → Workers & Pages → bkagro → Settings → Variables and Secrets):
+    SMS_API_KEY = the API key from sms.greenheritageit.com → Config → Create API (type: Secret)
+    SMS_MASK    = the approved masking name exactly as the panel shows it, e.g. BK Agro (type: Secret or Text)
+  Until both are set, no SMS is sent and orders work exactly as before. An SMS failure never stops an order.
+- Each order uses about 2 SMS (more if the order has many items). Keep the panel's Masking balance topped up.
