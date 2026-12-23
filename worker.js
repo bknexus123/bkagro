@@ -157,15 +157,14 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
 
   // 2b) Order confirmation SMS to the customer (no amounts: final price depends on actual weight).
   const smsText = [
-    `Dear ${oneLine(c.name).slice(0, 30)}, thank you for ordering from BK Agro.`,
-    `Order: ${orderId}`,
-    `Items: ${smsItems.join(", ")}`,
-    "Your order is confirmed. We will contact you before delivery.",
-    "Help: 01342-117777",
-    "- BK Agro"
+    `Dear ${oneLine(c.name).slice(0, 30)},`,
+    `Order ${orderId.replace(/^BKA-\d{8}-/, "BKA-")} confirmed.`,   // short form without the date, e.g. BKA-2A2E64
+    `Items: ${smsItems.join(", ")}.`,
+    "M: 01342-117777",
+    "W: bkagrobd.com"
   ].join("\n");
   // The panel takes at most 3 SMS parts (459 GSM characters) per message: shorten the item list if needed.
-  const smsShort = smsText.length <= 450 ? smsText : smsText.replace(/Items: .*/, `Items: ${smsItems.length} items (details by phone)`);
+  const smsShort = smsText.length <= 450 ? smsText : smsText.replace(/Items: .*/, `Items: ${smsItems.length} items (details by phone).`);
   const smsJob = sendSms(env, c.mobile, smsShort);
 
   const sheetJob = (env.SHEET_URL && env.SHEET_TOKEN)
