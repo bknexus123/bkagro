@@ -31,3 +31,4 @@ UPDATE — 23 Dec 2026: customer SMS (Green Heritage IT panel)
 - Groceries section is live (no more "Coming Soon"): Granulated Date Palm Jaggery (দানাদার খেজুরের গুড়) ৳730/kg (BKAGRO-0016), Gawa Ghee ৳1,000 per 500 g (BKAGRO-0017).
 - Photos: images/khejur-gur.webp and images/gawa-ghee.webp (temporary; replace with real product photos later, same file names).
 - groceries.html now lists the grocery products. SMS short names added in worker.js.
+- Delivery days removed: no more "Thursday, Friday & Saturday" anywhere (top ticker, home, How to Order, Terms). Checkout no longer asks for a delivery day; BK Agro calls the customer to fix the delivery day and time.
