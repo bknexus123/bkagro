@@ -26,3 +26,8 @@ UPDATE — 23 Dec 2026: customer SMS (Green Heritage IT panel)
     SMS_MASK    = the approved masking name exactly as the panel shows it, e.g. BK Agro (type: Secret or Text)
   Until both are set, no SMS is sent and orders work exactly as before. An SMS failure never stops an order.
 - Each order uses about 2 SMS (more if the order has many items). Keep the panel's Masking balance topped up.
+
+## Dec 27, 2026 — Groceries: Khejur Gur & Gawa Ghee
+- Groceries section is live (no more "Coming Soon"): Granulated Date Palm Jaggery (দানাদার খেজুরের গুড়) ৳730/kg (BKAGRO-0016), Gawa Ghee ৳1,000 per 500 g (BKAGRO-0017).
+- Photos: images/khejur-gur.webp and images/gawa-ghee.webp (temporary; replace with real product photos later, same file names).
+- groceries.html now lists the grocery products. SMS short names added in worker.js.

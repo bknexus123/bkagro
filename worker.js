@@ -22,7 +22,8 @@ const SMS_NAMES = {
   "deshi-skin": "Deshi Chicken (with skin)", "deshi-skinless": "Deshi Chicken (without skin)",
   "pakistani-skin": "Pakistani Chicken (with skin)", "pakistani-skinless": "Pakistani Chicken (without skin)",
   "pati-hash": "Pati Duck", "raj-hash": "Raj Hash", "beijing-hash": "Beijing Duck", "china-hash": "China Duck",
-  "belgium-hash": "Belgium Duck", "beef": "Beef", "buffalo": "Buffalo Meat"
+  "belgium-hash": "Belgium Duck", "beef": "Beef", "buffalo": "Buffalo Meat",
+  "khejur-gur-danadar": "Granulated Date Jaggery", "gawa-ghee": "Gawa Ghee"
 };
 function smsQty(p, q, byPcs) {
   if (byPcs) return `${q} pc${q > 1 ? "s" : ""}`;
