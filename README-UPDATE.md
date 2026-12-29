@@ -40,3 +40,6 @@ UPDATE — 23 Dec 2026: customer SMS (Green Heritage IT panel)
   ADMIN_PASS_ISTIAK and ADMIN_PASS_MASIAT (choose the passwords yourself; never share them in chat).
   Phone orders accept any weight (e.g. 7.2 kg), optional own rate, optional delivery charge, SMS on/off,
   and go to the order sheet, email and WhatsApp group exactly like website orders.
+- Admin editing (Dec 30): Products & prices tab and Site text & photos tab in admin.html. Changes are stored in
+  Workers KV namespace "bkagro-content" (binding BK_KV in wrangler.jsonc) and photos are served at /media/...
+  The Worker now serves /assets/products.js and /assets/site.js with these changes merged in.

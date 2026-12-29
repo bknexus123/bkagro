@@ -57,11 +57,96 @@ function b64(str) {
 }
 
 async function loadCatalog(request, env) {
+  const list = await mergedProducts(request, env);
+  return Object.fromEntries(list.map(p => [p.id, p]));
+}
+
+// ---------- Editable content (Dec 30, 2026) ----------
+// Admin edits live in Workers KV (binding BK_KV): product changes, new products, site texts, uploaded photos.
+// Without BK_KV the site simply uses the files in the repo, exactly as before.
+const KV_PRODUCTS = "catalog:overrides", KV_CONTENT = "site:content";
+let memo = { at: 0, products: null, content: null };
+async function kvJson(env, key, fallback) {
+  if (!env.BK_KV) return fallback;
+  try { const v = await env.BK_KV.get(key, "json"); return v == null ? fallback : v; } catch (e) { console.error("KV read failed", key, e && e.message); return fallback; }
+}
+function bustMemo() { memo = { at: 0, products: null, content: null }; }
+async function baseProducts(request, env) {
   const res = await env.ASSETS.fetch(new Request(new URL("/assets/products.js", request.url)));
   const text = await res.text();
-  const start = text.indexOf("["), end = text.lastIndexOf("]");
-  const list = JSON.parse(text.slice(start, end + 1));
-  return Object.fromEntries(list.map(p => [p.id, p]));
+  return JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
+}
+const EDITABLE = ["name", "bangla", "price", "description", "detailIntro", "image", "badge", "preorder", "coming", "hidden", "note"];
+async function mergedProducts(request, env, { includeHidden = false } = {}) {
+  const base = await baseProducts(request, env);
+  if (!memo.products || Date.now() - memo.at > 20000) { memo.products = await kvJson(env, KV_PRODUCTS, {}); memo.at = Date.now(); }
+  const ov = memo.products || {};
+  const list = base.map(p => {
+    const o = ov[p.id];
+    if (!o) return p;
+    const q = { ...p };
+    for (const k of EDITABLE) if (o[k] !== undefined) q[k] = o[k];
+    if (o.image && o.image !== p.image) q.gallery = [o.image, ...(p.gallery || []).filter(g => g !== p.image)];
+    return q;
+  });
+  for (const n of ov._new || []) list.push(n);
+  return includeHidden ? list : list.filter(p => !p.hidden);
+}
+async function siteContent(env) {
+  if (!memo.content || Date.now() - memo.at > 20000) memo.content = await kvJson(env, KV_CONTENT, {});
+  return memo.content || {};
+}
+const jsHeaders = { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "public, max-age=0, must-revalidate" };
+async function serveProductsJs(request, env) {
+  const list = await mergedProducts(request, env);
+  return new Response("window.PRODUCTS=" + JSON.stringify(list) + ";", { headers: jsHeaders });
+}
+// site.js + admin-edited texts (notice bar, phone/WhatsApp, homepage slides, trust items).
+async function serveSiteJs(request, env) {
+  const base = await (await env.ASSETS.fetch(new Request(new URL("/assets/site.js", request.url)))).text();
+  const c = await siteContent(env);
+  if (!c || !Object.keys(c).length) return new Response(base, { headers: jsHeaders });
+  return new Response(base + "\nwindow.SITE_CONTENT=" + JSON.stringify(c) + ";\n(" + applyContent.toString() + ")();\n", { headers: jsHeaders });
+}
+// Runs in the visitor's browser.
+function applyContent() {
+  var C = window.SITE_CONTENT || {}, S = window.SITE || {};
+  if (C.phone) S.phone = C.phone;
+  if (C.wa) S.wa = C.wa;
+  function txt(el, v) { if (el && typeof v === "string" && v.trim()) el.textContent = v; }
+  document.addEventListener("DOMContentLoaded", function () {
+    if (C.notice && C.notice.on && C.notice.text) {
+      var bar = document.createElement("div");
+      bar.className = "bk-notice";
+      bar.textContent = C.notice.text;
+      bar.style.cssText = "background:" + (C.notice.color || "#e8731c") + ";color:#fff;text-align:center;padding:9px 14px;font-weight:700;font-size:14px;line-height:1.4";
+      document.body.insertBefore(bar, document.body.firstChild);
+    }
+    (C.slides || []).forEach(function (s, i) {
+      var el = document.querySelectorAll(".hero .slide")[i];
+      if (!el || !s) return;
+      txt(el.querySelector("h1,h2"), s.title); txt(el.querySelector(".slidecopy p"), s.text);
+      var img = el.querySelector("img"); if (img && s.image) img.src = s.image;
+    });
+    (C.trust || []).forEach(function (t, i) {
+      var el = document.querySelectorAll(".trust-item")[i];
+      if (!el || !t) return;
+      txt(el.querySelector("strong"), t.title); txt(el.querySelector("small"), t.text);
+    });
+    if (C.phone || C.wa) {
+      document.querySelectorAll('a[href^="https://wa.me/"]').forEach(function (a) { if (C.wa) a.href = a.href.replace(/wa\.me\/\d+/, "wa.me/" + C.wa); });
+      document.querySelectorAll('a[href^="tel:"]').forEach(function (a) { if (C.phone && /^tel:(\+?88)?01342117777$/.test(a.getAttribute("href"))) a.href = "tel:" + C.phone; });
+    }
+  });
+}
+// Photos uploaded in the admin panel, served from KV at /media/<name>.
+async function serveMedia(path, env) {
+  if (!env.BK_KV) return new Response("Not found", { status: 404 });
+  const name = path.slice("/media/".length);
+  if (!/^[a-z0-9-]+\.(webp|jpg|jpeg|png)$/.test(name)) return new Response("Not found", { status: 404 });
+  const { value, metadata } = await env.BK_KV.getWithMetadata("media:" + name, "arrayBuffer");
+  if (!value) return new Response("Not found", { status: 404 });
+  return new Response(value, { headers: { "Content-Type": (metadata && metadata.type) || "image/webp", "Cache-Control": "public, max-age=31536000, immutable" } });
 }
 
 // Quantity text: boxes for eggs, weight for items sold in 500 g steps, otherwise "q unit".
@@ -286,7 +371,104 @@ async function handleAdmin(request, env, path) {
   if (!admin) return json({ ok: false, success: false, error: "Please sign in again." }, 401);
   if (path === "/api/admin/me") return json({ ok: true, user: admin.user, label: admin.label });
   if (path === "/api/admin/order") return handleOrder(request, env, admin);
+  if (path === "/api/admin/catalog") return adminCatalog(request, env);
+  if (path === "/api/admin/product") return adminSaveProduct(request, env, admin);
+  if (path === "/api/admin/upload") return adminUpload(request, env);
+  if (path === "/api/admin/content") return adminContent(request, env, admin);
   return json({ ok: false, error: "Not found." }, 404);
+}
+
+const needKV = env => env.BK_KV ? null : json({ ok: false, error: "Editing is not switched on yet (BK_KV storage is missing)." }, 503);
+async function readBody(request) { try { return await request.json(); } catch { return {}; } }
+const clip = (v, n) => String(v ?? "").trim().slice(0, n);
+
+// Products as they are on the site now, plus each one's original values, for the admin list.
+async function adminCatalog(request, env) {
+  const base = await baseProducts(request, env);
+  const ov = await kvJson(env, KV_PRODUCTS, {});
+  const merged = await (bustMemo(), mergedProducts(request, env, { includeHidden: true }));
+  const baseById = Object.fromEntries(base.map(p => [p.id, p]));
+  return json({ ok: true, editing: !!env.BK_KV, products: merged.map(p => ({ ...p, _original: baseById[p.id] || null, _changed: !!ov[p.id], _new: !baseById[p.id] })) });
+}
+
+// Save changes to one product, reset it, add a new product, or delete a product the admin added.
+async function adminSaveProduct(request, env, admin) {
+  const stop = needKV(env); if (stop) return stop;
+  const d = await readBody(request);
+  const base = await baseProducts(request, env);
+  const ov = await kvJson(env, KV_PRODUCTS, {});
+  ov._new = Array.isArray(ov._new) ? ov._new : [];
+  const isBase = base.some(p => p.id === d.id);
+  const f = d.fields || {};
+  const clean = {};
+  if (f.name !== undefined) clean.name = clip(f.name, 120);
+  if (f.bangla !== undefined) clean.bangla = clip(f.bangla, 120);
+  if (f.description !== undefined) clean.description = clip(f.description, 3000);
+  if (f.detailIntro !== undefined) clean.detailIntro = clip(f.detailIntro, 600);
+  if (f.badge !== undefined) clean.badge = clip(f.badge, 80);
+  if (f.note !== undefined) clean.note = clip(f.note, 300);
+  if (f.image !== undefined) { const im = clip(f.image, 200); if (im && !/^(\.\.\/media\/[a-z0-9-]+\.(webp|jpg|jpeg|png)|[a-z0-9._-]+\.(webp|jpg|jpeg|png))$/.test(im)) return json({ ok: false, error: "Invalid photo." }, 400); if (im) clean.image = im; }
+  if (f.price !== undefined) { const pr = Number(f.price); if (!Number.isFinite(pr) || pr < 0 || pr > 1000000) return json({ ok: false, error: "Enter a valid price." }, 400); clean.price = Math.round(pr * 100) / 100; }
+  for (const k of ["preorder", "coming", "hidden"]) if (f[k] !== undefined) clean[k] = !!f[k];
+  if (clean.name === "") return json({ ok: false, error: "Name cannot be empty." }, 400);
+
+  if (d.action === "reset" && isBase) delete ov[d.id];
+  else if (d.action === "delete") ov._new = ov._new.filter(p => p.id !== d.id);
+  else if (d.action === "create") {
+    if (!clean.name || clean.price === undefined) return json({ ok: false, error: "Name and price are required." }, 400);
+    const cats = ["Eggs", "Birds", "Red Meat", "Groceries"];
+    const category = cats.includes(d.category) ? d.category : "Groceries";
+    const unit = d.unit === "box" ? "box" : d.unit === "500g" ? "500 g" : "kg";
+    let id = clean.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
+    while (base.some(p => p.id === id) || ov._new.some(p => p.id === id)) id += "-2";
+    const all = [...base, ...ov._new];
+    const sku = "BKAGRO-" + String(Math.max(0, ...all.map(p => Number(String(p.sku || "").replace(/\D/g, "")) || 0)) + 1).padStart(4, "0");
+    const p = { id, name: clean.name, bangla: clean.bangla || "", category, sub: category, image: clean.image || "bk-agro-favicon-512.png", description: clean.description || "", unit, eggs: unit === "box" ? 12 : 0, coming: !!clean.coming, price: clean.price, note: "", badge: clean.badge || "", gallery: [clean.image || "bk-agro-favicon-512.png"], detailIntro: clean.detailIntro || "", sku, preorder: !!clean.preorder, hidden: !!clean.hidden, addedBy: admin.label };
+    if (unit === "500 g") p.grams = 500;
+    ov._new.push(p);
+    d.id = id;
+  } else if (ov._new.some(p => p.id === d.id)) {
+    ov._new = ov._new.map(p => p.id === d.id ? { ...p, ...clean, gallery: clean.image ? [clean.image] : p.gallery } : p);
+  } else if (isBase) {
+    ov[d.id] = { ...(ov[d.id] || {}), ...clean, _by: admin.label, _at: new Date().toISOString() };
+  } else return json({ ok: false, error: "Product not found." }, 404);
+
+  await env.BK_KV.put(KV_PRODUCTS, JSON.stringify(ov));
+  bustMemo();
+  return json({ ok: true, id: d.id });
+}
+
+// Photo upload: the admin page shrinks the photo first; stored in KV and served at /media/<name>.
+async function adminUpload(request, env) {
+  const stop = needKV(env); if (stop) return stop;
+  const type = (request.headers.get("Content-Type") || "").split(";")[0];
+  const ext = { "image/webp": "webp", "image/jpeg": "jpg", "image/png": "png" }[type];
+  if (!ext) return json({ ok: false, error: "Use a JPG, PNG or WebP photo." }, 400);
+  const buf = await request.arrayBuffer();
+  if (!buf.byteLength || buf.byteLength > 3 * 1024 * 1024) return json({ ok: false, error: "The photo is too large (max 3 MB)." }, 400);
+  const name = crypto.randomUUID().replace(/-/g, "").slice(0, 16) + "." + ext;
+  await env.BK_KV.put("media:" + name, buf, { metadata: { type } });
+  return json({ ok: true, path: "../media/" + name, url: "/media/" + name });
+}
+
+// Site texts: notice bar, phone and WhatsApp, the 4 homepage slides, the 4 trust items.
+async function adminContent(request, env, admin) {
+  const d = request.method === "POST" ? await readBody(request) : {};
+  if (!d.content || typeof d.content !== "object") return json({ ok: true, editing: !!env.BK_KV, content: await kvJson(env, KV_CONTENT, {}) });
+  const stop = needKV(env); if (stop) return stop;
+  const c = d.content;
+  const media = v => { const s = clip(v, 200); return /^\/media\/[a-z0-9]+\.(webp|jpg|png)$|^images\/[a-z0-9._-]+$/.test(s) ? s : ""; };
+  const out = {
+    notice: { on: !!(c.notice && c.notice.on), text: clip(c.notice && c.notice.text, 200), color: /^#[0-9a-f]{6}$/i.test(c.notice && c.notice.color || "") ? c.notice.color : "#e8731c" },
+    phone: /^\+?[0-9]{11,13}$/.test(clip(c.phone, 20)) ? clip(c.phone, 20) : "",
+    wa: /^[0-9]{11,13}$/.test(clip(c.wa, 20)) ? clip(c.wa, 20) : "",
+    slides: (Array.isArray(c.slides) ? c.slides : []).slice(0, 6).map(s => ({ title: clip(s && s.title, 80), text: clip(s && s.text, 300), image: media(s && s.image) })),
+    trust: (Array.isArray(c.trust) ? c.trust : []).slice(0, 4).map(t => ({ title: clip(t && t.title, 60), text: clip(t && t.text, 120) })),
+    _by: admin.label, _at: new Date().toISOString()
+  };
+  await env.BK_KV.put(KV_CONTENT, JSON.stringify(out));
+  bustMemo();
+  return json({ ok: true });
 }
 
 // One item of an admin phone order. mode: "kg" (any weight, e.g. 7.2), "pcs" (birds), "box" (eggs).
@@ -358,6 +540,9 @@ ${cell("Product", productName)}${p && p.price ? cell("Listed price", taka(p.pric
 export default {
   async fetch(request, env) {
     const path = new URL(request.url).pathname;
+    if (path === "/assets/products.js") return serveProductsJs(request, env).catch(e => { console.error("products.js", e && e.message); return env.ASSETS.fetch(request); });
+    if (path === "/assets/site.js") return serveSiteJs(request, env).catch(e => { console.error("site.js", e && e.message); return env.ASSETS.fetch(request); });
+    if (path.startsWith("/media/")) return serveMedia(path, env);
     if (path === "/api/order" || path === "/api/order/") return handleOrder(request, env);
     if (path === "/api/inquiry" || path === "/api/inquiry/") return handleInquiry(request, env);
     if (path.startsWith("/api/admin/")) return handleAdmin(request, env, path.replace(/\/$/, ""));
