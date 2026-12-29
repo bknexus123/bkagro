@@ -580,3 +580,21 @@ body{background:#fdfcf9;color:#243c30}
 .inq-radio small{color:#6a7466;font-weight:500}
 .cut-pick.single .cut-opts{max-width:180px}
 #emailStatus{white-space:pre-line}
+
+/* Cart feedback (Dec 30, 2026): floating cart button + "added to cart" message */
+.bk-cart-fab{position:fixed;right:22px;bottom:92px;z-index:10000;width:58px;height:58px;border-radius:50%;background:#173c2a;color:#fff!important;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px #123c2466;text-decoration:none!important;transition:transform .2s,background .25s}
+.bk-cart-fab:hover{transform:translateY(-3px);background:#24563d}
+.bk-cart-fab-badge{position:absolute;z-index:2;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#d64534;color:#fff;font:800 12px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-sizing:border-box}
+.bk-cart-fab.empty .bk-cart-fab-badge{background:#8a9a90}
+.bk-cart-fab-done{position:absolute;inset:0;border-radius:50%;background:#2f9e5b;display:flex;align-items:center;justify-content:center;font:800 26px/1 system-ui,sans-serif;opacity:0;transform:scale(.6);transition:opacity .25s,transform .25s}
+.bk-cart-fab.done .bk-cart-fab-done{opacity:1;transform:scale(1)}
+.bk-cart-fab.bump{animation:bkCartBump .55s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bkCartBump{0%{transform:scale(1)}35%{transform:scale(1.22)}70%{transform:scale(.94)}100%{transform:scale(1)}}
+.bk-added{position:fixed;left:50%;bottom:26px;z-index:10001;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);width:max-content;padding:12px 14px 12px 16px;border-radius:14px;background:#173c2a;color:#fff;box-shadow:0 14px 40px #0b241663;font-size:15px;opacity:0;visibility:hidden;transform:translate(-50%,18px);transition:opacity .25s,transform .25s,visibility .25s}
+.bk-added.show{opacity:1;visibility:visible;transform:translate(-50%,0)}
+.bk-added-tick{flex:none;width:26px;height:26px;border-radius:50%;background:#2f9e5b;display:flex;align-items:center;justify-content:center;font-weight:800}
+.bk-added-text b{font-weight:800}
+.bk-added-btn{flex:none;padding:8px 14px;border-radius:9px;background:#fff;color:#173c2a!important;font-weight:800;font-size:13px;text-decoration:none!important;white-space:nowrap}
+@media (max-width:640px){.bk-cart-fab{right:16px;bottom:84px;width:54px;height:54px}.bk-added{bottom:150px;font-size:14px}}
+/* Added-to-cart button: a clearly different colour (orange) for 3 seconds */
+.added-flash,.product .btn.added-flash,.product .btn.btn-pcs.added-flash,#detailAdd.added-flash{background:#e8731c!important;border-color:#e8731c!important;color:#fff!important;box-shadow:0 6px 18px #e8731c55!important}
