@@ -595,7 +595,7 @@ body{background:#fdfcf9;color:#243c30}
 .bk-added-tick{flex:none;width:26px;height:26px;border-radius:50%;background:#2f9e5b;display:flex;align-items:center;justify-content:center;font-weight:800}
 .bk-added-text b{font-weight:800}
 .bk-added-btn{flex:none;padding:8px 14px;border-radius:9px;background:#fff;color:#173c2a!important;font-weight:800;font-size:13px;text-decoration:none!important;white-space:nowrap}
-@media (max-width:640px){.bk-cart-fab{right:16px;bottom:84px;width:54px;height:54px}.bk-added{bottom:150px;font-size:14px}}
+@media (max-width:640px){.bk-cart-fab{right:14px;bottom:84px;width:54px;height:54px}.bk-added{bottom:150px;font-size:14px}}
 /* Added-to-cart button: a clearly different colour (orange) for 3 seconds */
 .added-flash,.product .btn.added-flash,.product .btn.btn-pcs.added-flash,#detailAdd.added-flash{background:#e8731c!important;border-color:#e8731c!important;color:#fff!important;box-shadow:0 6px 18px #e8731c55!important}
-.bk-cart-fab svg{width:26px!important;height:26px!important;min-width:26px;flex:none;display:block!important}
+.bk-cart-fab svg{width:29px!important;height:29px!important;min-width:29px;flex:none;display:block!important}
