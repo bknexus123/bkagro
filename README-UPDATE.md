@@ -32,3 +32,11 @@ UPDATE — 23 Dec 2026: customer SMS (Green Heritage IT panel)
 - Photos: images/khejur-gur.webp and images/gawa-ghee.webp (temporary; replace with real product photos later, same file names).
 - groceries.html now lists the grocery products. SMS short names added in worker.js.
 - Delivery days removed: no more "Thursday, Friday & Saturday" anywhere (top ticker, home, How to Order, Terms). Checkout no longer asks for a delivery day; BK Agro calls the customer to fix the delivery day and time.
+
+## Dec 30, 2026 — Prices, cart feedback, admin phone orders
+- Prices: Pakistani chicken with skin ৳870, without skin ৳900; granulated gur ৳700.
+- Cart: floating cart button with count (assets/cart-ux.js), orange "Added to Cart" for 3 s, 3-second "added" message.
+- Admin: bkagrobd.com/admin.html — two logins (Istiak, Masiat). Add two Cloudflare secrets on the bkagro Worker:
+  ADMIN_PASS_ISTIAK and ADMIN_PASS_MASIAT (choose the passwords yourself; never share them in chat).
+  Phone orders accept any weight (e.g. 7.2 kg), optional own rate, optional delivery charge, SMS on/off,
+  and go to the order sheet, email and WhatsApp group exactly like website orders.

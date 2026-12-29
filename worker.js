@@ -71,7 +71,7 @@ function qtyText(p, q) {
   return `${q} ${p.unit || ""}`.trim();
 }
 
-async function handleOrder(request, env) {
+async function handleOrder(request, env, admin = null) {
   if (request.method !== "POST") return json({ success: false, error: "Please use the checkout form." }, 405);
   if (!env.ORDER_EMAIL || !env.ORDER_TO) return json({ success: false, error: `Online ordering is not ready yet. Please order on WhatsApp: ${WA}.` }, 503);
 
@@ -96,7 +96,21 @@ async function handleOrder(request, env) {
   let hasPreorder = false, hasPcs = false;
   const cutNotes = [];
   for (const it of items) {
-    const p = catalog[it.id], q = Number(it.quantity), byPcs = it.unit === "pcs";
+    const p = catalog[it.id];
+    if (admin) {   // Phone order typed by an admin: free weight (e.g. 7.2 kg), optional own rate
+      const r = adminLine(p, it);
+      if (!r) return json({ success: false, error: `Check the item "${p ? p.name : it.id}": quantity or rate is not valid.` }, 400);
+      total += r.line;
+      if (r.mode === "pcs") hasPcs = hasPcs || !!p.pieceGrams;
+      smsItems.push(`${SMS_NAMES[p.id] || p.name} ${r.smsQty}`);
+      itemLines.push(`${p.name} — ${r.qty}${r.line ? " — " + taka(r.line) : ""}`);
+      rows += `<tr><td style="padding:8px;border-bottom:1px solid #eee">${esc(p.name)}${p.bangla ? `<br><span style="color:#666">${esc(p.bangla)}</span>` : ""}${p.sku ? `<br><span style="color:#888;font-size:12px">SKU: ${esc(p.sku)}</span>` : ""}</td>` +
+        `<td style="padding:8px;border-bottom:1px solid #eee">${esc(r.qty)}</td>` +
+        `<td style="padding:8px;border-bottom:1px solid #eee">${r.rate ? taka(r.rate) + " / " + esc(r.rateUnit) : "—"}${r.custom ? `<br><span style="color:#8a6d1f;font-size:12px">rate set by admin</span>` : ""}</td>` +
+        `<td style="padding:8px;border-bottom:1px solid #eee">${r.line ? taka(r.line) : "—"}</td></tr>`;
+      continue;
+    }
+    const q = Number(it.quantity), byPcs = it.unit === "pcs";
     const CUT_NAMES = { curry: "Curry Piece (কারি পিস)", mix: "Mix Piece (মিক্স পিস)" };
     const cut = it.cut && p && Array.isArray(p.cuts) && p.cuts.includes(it.cut) ? CUT_NAMES[it.cut] : "";
     if (!p || p.coming || p.inquiry || !Number.isFinite(q) || q <= 0 || q > 200 || (byPcs && (!Number.isInteger(q) || !(Number(p.pieceGrams) > 0)))) return json({ success: false, error: "An item in your cart is no longer available. Please refresh the page and try again." }, 400);
@@ -117,7 +131,9 @@ async function handleOrder(request, env) {
   }
   // Delivery: ৳80 below ৳5,000, free from ৳5,000.
   const subtotal = total;
-  const delivery = subtotal > 0 && subtotal < 5000 ? 80 : 0;
+  const adminFee = admin && data.delivery !== "" && data.delivery != null ? Number(data.delivery) : NaN;
+  const delivery = Number.isFinite(adminFee) && adminFee >= 0 && adminFee <= 5000 ? Math.round(adminFee) : (subtotal > 0 && subtotal < 5000 ? 80 : 0);
+  if (admin) c.special = [`Phone order (Admin: ${admin.label})`, c.special].filter(Boolean).join(" · ");
   total = subtotal + delivery;
   itemLines.push(delivery ? `Delivery charge — ${taka(delivery)}` : "Delivery charge — Free");
 
@@ -143,7 +159,7 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
 <p><a href="tel:${esc(c.mobile)}">📞 Call customer</a> &nbsp;·&nbsp; <a href="https://wa.me/88${esc(c.mobile)}">💬 WhatsApp customer</a></p></div>`;
 
   const from = env.ORDER_FROM || "orders@bkagrobd.com", to = env.ORDER_TO;
-  const subject = `${hasPreorder ? "PRE-ORDER · " : ""}New Order ${orderId} — ${oneLine(c.name)} — ${taka(total)}`;
+  const subject = `${admin ? "PHONE ORDER · " : ""}${hasPreorder ? "PRE-ORDER · " : ""}New Order ${orderId} — ${oneLine(c.name)} — ${taka(total)}`;
   const replyTo = c.email && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(c.email) ? `Reply-To: <${oneLine(c.email)}>` : null;
   const raw = [
     `From: BK Agro Orders <${from}>`, `To: <${to}>`, replyTo,
@@ -166,7 +182,7 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
   ].join("\n");
   // The panel takes at most 3 SMS parts (459 GSM characters) per message: shorten the item list if needed.
   const smsShort = smsText.length <= 450 ? smsText : smsText.replace(/Items: .*/, `Items: ${smsItems.length} items (details by phone).`);
-  const smsJob = sendSms(env, c.mobile, smsShort);
+  const smsJob = admin && data.sendSms === false ? Promise.resolve(false) : sendSms(env, c.mobile, smsShort);
 
   const sheetJob = (env.SHEET_URL && env.SHEET_TOKEN)
     ? smsJob.then(smsOk => fetch(env.SHEET_URL, {
@@ -191,7 +207,7 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
 
   // 3) Message to the BK Agro WhatsApp group. Optional: it never blocks or fails the order.
   const waText = [
-    `🛒 *BK Agro · New Order*${hasPreorder ? " (Pre-Order)" : ""}`,
+    `🛒 *BK Agro · New Order*${admin ? " (Phone order · " + admin.label + ")" : ""}${hasPreorder ? " (Pre-Order)" : ""}`,
     `*${orderId}*  ·  ${stamp}`,
     "",
     `👤 ${oneLine(c.name)}`,
@@ -221,6 +237,81 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
     return json({ success: false, error: `We could not send your order right now. Please order on WhatsApp: ${WA}.` }, 502);
   }
   return json({ success: true, orderId });
+}
+
+
+// ---------- Admin (Dec 30, 2026) ----------
+// Two admin logins. Passwords live only in Cloudflare secrets ADMIN_PASS_ISTIAK and ADMIN_PASS_MASIAT.
+// A login gives a signed cookie for 12 hours; changing a password signs that admin out everywhere.
+const ADMINS = { istiak: { label: "Istiak", secret: "ADMIN_PASS_ISTIAK" }, masiat: { label: "Masiat", secret: "ADMIN_PASS_MASIAT" } };
+const ADMIN_COOKIE = "bk_admin", ADMIN_HOURS = 12;
+const enc = new TextEncoder();
+const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
+async function hmac(keyText, msg) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(keyText), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return hex(await crypto.subtle.sign("HMAC", key, enc.encode(msg)));
+}
+function sameText(a, b) {   // compare without leaking where they differ
+  if (a.length !== b.length) return false;
+  let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+const adminKey = (env, user) => `bk-admin|${user}|${env[ADMINS[user].secret]}|${env.SHEET_TOKEN || ""}`;
+async function adminFromRequest(request, env) {
+  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)bk_admin=([a-z]+)\.(\d+)\.([0-9a-f]{64})/);
+  if (!m || !ADMINS[m[1]] || !env[ADMINS[m[1]].secret]) return null;
+  if (Number(m[2]) < Date.now()) return null;
+  const want = await hmac(adminKey(env, m[1]), `${m[1]}.${m[2]}`);
+  return sameText(want, m[3]) ? { user: m[1], label: ADMINS[m[1]].label } : null;
+}
+const cookie = (value, maxAge) => `${ADMIN_COOKIE}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${maxAge}`;
+
+async function handleAdmin(request, env, path) {
+  if (path === "/api/admin/login") {
+    if (request.method !== "POST") return json({ ok: false, error: "Use POST." }, 405);
+    let d = {}; try { d = await request.json(); } catch {}
+    const user = String(d.user || "").toLowerCase(), pass = String(d.password || "");
+    const a = ADMINS[user];
+    const real = a && env[a.secret];
+    const good = !!real && sameText(await hmac("cmp", pass), await hmac("cmp", real));
+    if (!good) { await new Promise(r => setTimeout(r, 800)); return json({ ok: false, error: real || !a ? "Wrong user or password." : "This admin login is not set up yet." }, 401); }
+    const exp = Date.now() + ADMIN_HOURS * 3600 * 1000;
+    const sig = await hmac(adminKey(env, user), `${user}.${exp}`);
+    return new Response(JSON.stringify({ ok: true, user, label: a.label }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": cookie(`${user}.${exp}.${sig}`, ADMIN_HOURS * 3600) } });
+  }
+  if (path === "/api/admin/logout") {
+    return new Response(JSON.stringify({ ok: true }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "Set-Cookie": cookie("", 0) } });
+  }
+  const admin = await adminFromRequest(request, env);
+  if (!admin) return json({ ok: false, success: false, error: "Please sign in again." }, 401);
+  if (path === "/api/admin/me") return json({ ok: true, user: admin.user, label: admin.label });
+  if (path === "/api/admin/order") return handleOrder(request, env, admin);
+  return json({ ok: false, error: "Not found." }, 404);
+}
+
+// One item of an admin phone order. mode: "kg" (any weight, e.g. 7.2), "pcs" (birds), "box" (eggs).
+// rate (optional) replaces the website price: per kg, per piece or per box.
+function adminLine(p, it) {
+  if (!p || p.inquiry && !(Number(it.rate) > 0)) return null;
+  const mode = p.unit === "box" ? "box" : (it.mode === "pcs" ? "pcs" : "kg");
+  const q = Math.round(Number(it.qty) * 1000) / 1000;
+  if (!Number.isFinite(q) || q <= 0 || q > 1000) return null;
+  if (mode !== "kg" && !Number.isInteger(q)) return null;
+  const custom = it.rate !== "" && it.rate != null && Number(it.rate) >= 0;
+  if (custom && (!Number.isFinite(Number(it.rate)) || Number(it.rate) > 1000000)) return null;
+  let rate, rateUnit, line;
+  if (mode === "box") { rate = custom ? Number(it.rate) : Number(p.price) || 0; rateUnit = "box"; line = rate * q; }
+  else if (mode === "pcs") {
+    const pieceKg = Number(p.pieceGrams) > 0 ? Number(p.pieceGrams) / 1000 : 0;
+    rate = custom ? Number(it.rate) : (pieceKg ? (Number(p.price) || 0) * pieceKg : 0); rateUnit = "pc"; line = rate * q;
+  } else {
+    const perKg = p.grams ? (Number(p.price) || 0) * 1000 / Number(p.grams) : Number(p.price) || 0;
+    rate = custom ? Number(it.rate) : perKg; rateUnit = "kg"; line = rate * q;
+  }
+  line = Math.round(line);
+  const qty = mode === "box" ? `${q} box${q > 1 ? "es" : ""}${p.eggs ? ` (${p.eggs * q} eggs)` : ""}` : mode === "pcs" ? `${q} pcs` : `${+q.toFixed(3)} kg`;
+  const sms = mode === "box" ? `${q} box${q > 1 ? "es" : ""}` : mode === "pcs" ? `${q} pc${q > 1 ? "s" : ""}` : `${+q.toFixed(3)} kg`;
+  return { mode, qty, smsQty: sms, rate: Math.round(rate * 100) / 100, rateUnit, line, custom };
 }
 
 // POST /api/inquiry: availability questions for inquiry-only products (e.g. Buffalo Meat).
@@ -269,6 +360,7 @@ export default {
     const path = new URL(request.url).pathname;
     if (path === "/api/order" || path === "/api/order/") return handleOrder(request, env);
     if (path === "/api/inquiry" || path === "/api/inquiry/") return handleInquiry(request, env);
+    if (path.startsWith("/api/admin/")) return handleAdmin(request, env, path.replace(/\/$/, ""));
     return env.ASSETS.fetch(request);
   }
 };

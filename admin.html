@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex, nofollow"><meta name="theme-color" content="#173c2a">
+<link rel="icon" type="image/png" sizes="64x64" href="bk-agro-favicon.png">
+<title>Admin | BK Agro</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Bengali",sans-serif;background:#f4f6f1;color:#173c2a}
+header{background:#173c2a;color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+header img{height:34px;background:#fff;border-radius:6px;padding:3px 6px}
+header .who{margin-left:auto;font-size:14px;opacity:.9}
+header button{background:transparent;border:1px solid #ffffff66;color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px}
+main{max-width:980px;margin:0 auto;padding:18px}
+.card{background:#fff;border:1px solid #dfe6d8;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 2px 10px #173c2a0d}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:0 0 12px}
+.muted{color:#5d6f62;font-size:13px}
+label{display:block;font-weight:700;font-size:13px;margin:0 0 4px}
+input,select,textarea{width:100%;padding:10px 11px;border:1px solid #c9d4c1;border-radius:9px;font:inherit;background:#fff;color:#173c2a}
+input:focus,select:focus,textarea:focus{outline:2px solid #2f9e5b55;border-color:#2f9e5b}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}.full{grid-column:1/-1}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:11px 18px;border:0;border-radius:10px;background:#173c2a;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.btn:disabled{opacity:.6;cursor:wait}.btn.light{background:#e8efe3;color:#173c2a}.btn.orange{background:#e8731c}
+.tabs{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.tab{padding:9px 14px;border-radius:999px;border:1px solid #c9d4c1;background:#fff;font-weight:700;cursor:pointer;font:inherit;font-size:14px}
+.tab.on{background:#173c2a;color:#fff;border-color:#173c2a}.tab .soon{font-size:11px;opacity:.75;margin-left:4px}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;text-align:left;color:#5d6f62;padding:6px 6px;font-weight:700}
+td{padding:6px;vertical-align:top}
+select.unit{min-width:86px}
+td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
+.x{background:none;border:0;color:#b23b2b;font-size:20px;cursor:pointer;padding:8px}
+.totals{display:grid;grid-template-columns:1fr auto;gap:6px 18px;max-width:360px;margin-left:auto;margin-top:12px;align-items:center}
+.totals .big{font-size:20px;font-weight:900}
+.check{display:flex;gap:8px;align-items:center;font-weight:700;margin:14px 0}
+.check input{width:auto;transform:scale(1.2)}
+.msg{padding:12px 14px;border-radius:10px;margin-top:12px;font-weight:700}
+.msg.ok{background:#e4f4e8;color:#14532d;border:1px solid #b6e0c1}.msg.err{background:#fdecea;color:#8a1f12;border:1px solid #f3c1b9}
+.hint{font-size:12px;color:#5d6f62;margin-top:3px}
+.login{max-width:380px;margin:60px auto}
+.hidden{display:none!important}
+@media(max-width:700px){.grid{grid-template-columns:1fr}
+ #items thead{display:none}#items tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid #e3e9de;border-radius:10px;padding:8px;margin-bottom:10px}
+ #items td{padding:0}#items td.prod{grid-column:1/-1}#items td.amt{padding-top:8px;text-align:left}}
+</style></head>
+<body>
+<header><img src="bk-agro-logo.png" alt="BK Agro"><strong>Admin</strong><span class="who" id="who"></span><button id="logout" class="hidden" type="button">Sign out</button></header>
+<main>
+
+<section id="loginBox" class="card login">
+  <h1>Admin sign in</h1><p class="muted">শুধু BK Agro অ্যাডমিনদের জন্য।</p>
+  <form id="loginForm">
+    <label for="lu">Admin</label>
+    <select id="lu" required><option value="istiak">Istiak</option><option value="masiat">Masiat</option></select>
+    <label for="lp" style="margin-top:12px">Password</label>
+    <input id="lp" type="password" autocomplete="current-password" required>
+    <button class="btn" style="width:100%;margin-top:16px" type="submit">Sign in</button>
+    <div id="loginMsg"></div>
+  </form>
+</section>
+
+<section id="app" class="hidden">
+  <div class="tabs">
+    <button class="tab on" type="button">📞 Phone order</button>
+    <button class="tab" type="button" disabled>🏷️ Products &amp; prices<span class="soon">(next)</span></button>
+    <button class="tab" type="button" disabled>🖼️ Site text &amp; photos<span class="soon">(next)</span></button>
+  </div>
+
+  <form id="orderForm" class="card" autocomplete="off">
+    <h1>Phone order</h1>
+    <p class="muted">ফোনে আসা অর্ডার এখানে দিন। ওজন যেকোনো লেখা যাবে, যেমন 7.2 কেজি। অর্ডার শিট "3", ইমেইল আর WhatsApp গ্রুপে যাবে।</p>
+
+    <h2 style="margin-top:16px">Customer</h2>
+    <div class="grid">
+      <div><label for="cn">Name *</label><input id="cn" required maxlength="120"></div>
+      <div><label for="cm">Mobile *</label><input id="cm" required inputmode="numeric" placeholder="01XXXXXXXXX" pattern="01[0-9]{9}" maxlength="11"></div>
+      <div class="full"><label for="ca">House / Flat / Road *</label><input id="ca" required maxlength="300"></div>
+      <div><label for="car">Area</label><input id="car" maxlength="120" placeholder="e.g. Uttara"></div>
+      <div><label for="cl">Landmark</label><input id="cl" maxlength="120"></div>
+      <div class="full"><label for="cs">Note</label><textarea id="cs" rows="2" maxlength="600" placeholder="e.g. delivery time, cut, any instruction"></textarea></div>
+    </div>
+
+    <h2 style="margin-top:20px">Items</h2>
+    <table id="items"><thead><tr><th style="width:40%">Product</th><th>Quantity</th><th>Unit</th><th>Rate (৳)</th><th style="text-align:right">Amount</th><th></th></tr></thead><tbody></tbody></table>
+    <button class="btn light" type="button" id="addRow" style="margin-top:6px">+ Add item</button>
+
+    <div class="totals">
+      <span>Subtotal</span><strong id="sub">৳ 0</strong>
+      <label for="fee" style="margin:0;font-weight:400">Delivery charge (৳)</label><input id="fee" type="number" min="0" step="1" style="width:110px" placeholder="auto">
+      <span class="big">Total</span><span class="big" id="tot">৳ 0</span>
+    </div>
+    <p class="hint" style="text-align:right">Delivery খালি রাখলে নিয়ম অনুযায়ী: ৳5,000-এর কম হলে ৳80, বেশি হলে ফ্রি।</p>
+
+    <label class="check"><input type="checkbox" id="sms" checked> কাস্টমারকে কনফার্মেশন SMS পাঠাও</label>
+    <button class="btn orange" type="submit" id="place" style="width:100%;padding:14px">Place order</button>
+    <div id="orderMsg"></div>
+  </form>
+</section>
+</main>
+<script src="assets/products.js"></script>
+<script>
+(function(){
+const P=(window.PRODUCTS||[]).filter(p=>p&&p.id);
+const $=s=>document.querySelector(s);
+const money=n=>'৳ '+Math.round(Number(n)||0).toLocaleString('en-US');
+const api=(path,body)=>fetch('/api/admin/'+path,{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify(body||{})}).then(async r=>{let d={};try{d=await r.json()}catch(e){}d.status=r.status;return d});
+
+function showApp(label){$('#loginBox').classList.add('hidden');$('#app').classList.remove('hidden');$('#who').textContent='Signed in: '+label;$('#logout').classList.remove('hidden');if(!document.querySelector('#items tbody tr'))addRow();}
+function showLogin(msg){$('#app').classList.add('hidden');$('#loginBox').classList.remove('hidden');$('#who').textContent='';$('#logout').classList.add('hidden');$('#loginMsg').innerHTML=msg?'<div class="msg err">'+msg+'</div>':'';}
+
+api('me').then(d=>d.ok?showApp(d.label):showLogin());
+$('#loginForm').addEventListener('submit',async e=>{e.preventDefault();const b=e.submitter;b.disabled=true;
+  const d=await api('login',{user:$('#lu').value,password:$('#lp').value});b.disabled=false;$('#lp').value='';
+  d.ok?showApp(d.label):showLogin(d.error||'Sign in failed.');});
+$('#logout').onclick=async()=>{await api('logout');showLogin();};
+
+// ---- order form ----
+const cats=[...new Set(P.map(p=>p.category||'Other'))];
+const optHtml='<option value="">— choose product —</option>'+cats.map(c=>'<optgroup label="'+c+'">'+P.filter(p=>(p.category||'Other')===c).map(p=>'<option value="'+p.id+'">'+p.name+(p.bangla?' · '+p.bangla:'')+'</option>').join('')+'</optgroup>').join('');
+function unitsFor(p){if(!p)return['kg'];if(p.unit==='box')return['box'];return /hash|deshi|pakistani/.test(p.id)?['kg','pcs']:['kg'];}
+function defRate(p,u){if(!p)return'';if(u==='box')return p.price||'';if(u==='pcs')return p.pieceGrams?Math.round(p.price*p.pieceGrams/1000):'';return p.grams?Math.round(p.price*1000/p.grams):(p.price||'');}
+function addRow(){const tr=document.createElement('tr');tr.innerHTML=
+ '<td class="prod"><select class="pid" required>'+optHtml+'</select></td>'+
+ '<td><input class="qty" type="number" min="0.001" step="any" required placeholder="7.2"></td>'+
+ '<td><select class="unit"><option>kg</option></select></td>'+
+ '<td><input class="rate" type="number" min="0" step="any"><div class="hint rhint"></div></td>'+
+ '<td class="amt">৳ 0</td><td><button type="button" class="x" title="Remove">×</button></td>';
+ document.querySelector('#items tbody').appendChild(tr);
+ const pid=tr.querySelector('.pid'),unit=tr.querySelector('.unit'),rate=tr.querySelector('.rate');
+ pid.onchange=()=>{const p=P.find(x=>x.id===pid.value);unit.innerHTML=unitsFor(p).map(u=>'<option>'+u+'</option>').join('');rate.value=defRate(p,unit.value);hint(tr);calc();};
+ unit.onchange=()=>{const p=P.find(x=>x.id===pid.value);rate.value=defRate(p,unit.value);hint(tr);calc();};
+ tr.querySelector('.qty').oninput=calc;rate.oninput=()=>{hint(tr);calc();};
+ tr.querySelector('.x').onclick=()=>{tr.remove();if(!document.querySelector('#items tbody tr'))addRow();calc();};
+}
+function hint(tr){const p=P.find(x=>x.id===tr.querySelector('.pid').value),u=tr.querySelector('.unit').value,r=tr.querySelector('.rate').value;const d=defRate(p,u);
+ tr.querySelector('.rhint').textContent=!p?'':(d===''?'per '+u+' (set a rate)':(String(r)===String(d)?'website rate / '+u:'website: ৳'+d+' / '+u));}
+function rows(){return[...document.querySelectorAll('#items tbody tr')].map(tr=>({tr,id:tr.querySelector('.pid').value,qty:tr.querySelector('.qty').value,mode:tr.querySelector('.unit').value,rate:tr.querySelector('.rate').value}));}
+function calc(){let sub=0;rows().forEach(r=>{const a=(Number(r.qty)||0)*(Number(r.rate)||0);r.tr.querySelector('.amt').textContent=money(a);sub+=Math.round(a);});
+ const f=$('#fee').value;const fee=f!==''?Number(f)||0:(sub>0&&sub<5000?80:0);$('#sub').textContent=money(sub);$('#tot').textContent=money(sub+fee);$('#fee').placeholder='auto: '+(sub>0&&sub<5000?80:0);}
+$('#addRow').onclick=addRow;$('#fee').oninput=calc;
+
+$('#orderForm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#orderMsg');msg.innerHTML='';
+ const items=rows().filter(r=>r.id);
+ if(!items.length){msg.innerHTML='<div class="msg err">Add at least one item.</div>';return;}
+ for(const r of items){if(!(Number(r.qty)>0)){msg.innerHTML='<div class="msg err">Enter a quantity for every item.</div>';return;}
+   if(r.mode!=='kg'&&!Number.isInteger(Number(r.qty))){msg.innerHTML='<div class="msg err">Pieces and boxes must be whole numbers.</div>';return;}}
+ const body={customer:{name:$('#cn').value.trim(),mobile:$('#cm').value.trim(),address:$('#ca').value.trim(),area:$('#car').value.trim(),landmark:$('#cl').value.trim(),special:$('#cs').value.trim()},
+   items:items.map(r=>({id:r.id,qty:r.qty,mode:r.mode,rate:r.rate})),delivery:$('#fee').value,sendSms:$('#sms').checked};
+ if(!confirm('Place this order for '+body.customer.name+' ('+body.customer.mobile+')?\nTotal: '+$('#tot').textContent+(body.sendSms?'\nThe customer will get an SMS.':'\nNo SMS to the customer.')))return;
+ const b=$('#place');b.disabled=true;b.textContent='Placing order…';
+ const d=await api('order',body);b.disabled=false;b.textContent='Place order';
+ if(d.status===401){showLogin('Your sign-in expired. Please sign in again.');return;}
+ if(d.success){msg.innerHTML='<div class="msg ok">✓ Order placed: <b>'+d.orderId+'</b>. It is now in the order sheet'+(body.sendSms?' and the customer got an SMS':'')+'.</div>';
+   e.target.reset();document.querySelector('#items tbody').innerHTML='';addRow();calc();window.scrollTo({top:0,behavior:'smooth'});
+   msg.scrollIntoView({behavior:'smooth',block:'center'});}
+ else msg.innerHTML='<div class="msg err">'+(d.error||'The order could not be placed.')+'</div>';});
+})();
+</script>
+</body></html>

@@ -3,5 +3,7 @@ Allow: /
 Disallow: /cart.html
 Disallow: /checkout.html
 Disallow: /api/
+Disallow: /admin
+Disallow: /admin.html
 
 Sitemap: https://bkagrobd.com/sitemap.xml
