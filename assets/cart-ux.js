@@ -9,7 +9,7 @@
   function nameOf(key) {
     var id = String(key).split('#')[0].replace(/@pcs$/, '');
     var p = (window.PRODUCTS || []).find(function (x) { return x.id === id; });
-    return p ? (p.bangla || p.name) : 'পণ্য';
+    return p ? (p.name || p.bangla) : 'Item';
   }
   function snapshot() { return JSON.parse(JSON.stringify(cart)); }
   function total() { try { return count(); } catch (e) { return 0; } }
@@ -36,7 +36,7 @@
   var noteTimer = null;
 
   function showAdded(key) {
-    note.innerHTML = '<span class="bk-added-tick">✓</span><span class="bk-added-text" lang="bn"><b></b> কার্টে যোগ হয়েছে</span>' +
+    note.innerHTML = '<span class="bk-added-tick">✓</span><span class="bk-added-text"><b></b> added to cart</span>' +
       '<a class="bk-added-btn" href="cart.html">View Cart</a>';
     note.querySelector('b').textContent = nameOf(key);
     note.classList.remove('show'); void note.offsetWidth; note.classList.add('show');
