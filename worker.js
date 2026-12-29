@@ -496,6 +496,159 @@ function adminLine(p, it) {
   return { mode, qty, smsQty: sms, rate: Math.round(rate * 100) / 100, rateUnit, line, custom };
 }
 
+
+// ---------- Customer accounts (Dec 30, 2026) ----------
+// Sign in with mobile + SMS code, email + password, or email + code (needs RESEND_API_KEY).
+// Accounts live in BK_KV. Order history is matched by the account's VERIFIED mobile number only.
+const USER_COOKIE = "bk_user", USER_DAYS = 60;
+const OTP_TTL = 300, OTP_MAX_TRIES = 5, OTP_PER_DAY = 5;
+const normEmail = e => String(e || "").trim().toLowerCase();
+const okEmail = e => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(e) && e.length <= 120;
+const okMobile = m => /^01[3-9]\d{8}$/.test(m);
+const userKey = env => `bk-user|${env.SHEET_TOKEN || ""}|${env.SMS_API_KEY || ""}`;
+async function pbkdf2(password, saltHex) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  const salt = new Uint8Array(saltHex.match(/../g).map(h => parseInt(h, 16)));
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 100000 }, key, 256));
+}
+const randHex = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+async function userFromRequest(request, env) {
+  if (!env.BK_KV) return null;
+  const m = (request.headers.get("Cookie") || "").match(/(?:^|;\s*)bk_user=([a-f0-9]{16})\.(\d+)\.([0-9a-f]{64})/);
+  if (!m || Number(m[2]) < Date.now()) return null;
+  if (!sameText(await hmac(userKey(env), `${m[1]}.${m[2]}`), m[3])) return null;
+  const u = await env.BK_KV.get("user:" + m[1], "json");
+  return u && !u.disabled ? u : null;
+}
+async function userCookie(env, id) {
+  const exp = Date.now() + USER_DAYS * 86400000;
+  return `${USER_COOKIE}=${id}.${exp}.${await hmac(userKey(env), `${id}.${exp}`)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${USER_DAYS * 86400}`;
+}
+const publicUser = u => ({ id: u.id, name: u.name || "", mobile: u.mobile || "", email: u.email || "", address: u.address || "", area: u.area || "", landmark: u.landmark || "", hasPassword: !!u.passHash });
+async function saveUser(env, u) { u.updatedAt = new Date().toISOString(); await env.BK_KV.put("user:" + u.id, JSON.stringify(u)); }
+async function findUser(env, kind, value) { const id = await env.BK_KV.get(`idx:${kind}:${value}`); return id ? await env.BK_KV.get("user:" + id, "json") : null; }
+async function newUser(env, fields) {
+  const u = { id: randHex(8), name: "", mobile: "", email: "", createdAt: new Date().toISOString(), ...fields };
+  await saveUser(env, u);
+  if (u.mobile) await env.BK_KV.put("idx:mobile:" + u.mobile, u.id);
+  if (u.email) await env.BK_KV.put("idx:email:" + u.email, u.id);
+  return u;
+}
+async function sendEmailCode(env, to, code) {
+  if (!env.RESEND_API_KEY) return false;
+  try {
+    const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({ from: env.EMAIL_FROM || "BK Agro <no-reply@bkagrobd.com>", to: [to], subject: `BK Agro code: ${code}`,
+        html: `<div style="font-family:Arial,sans-serif;color:#173e2b"><h2>BK Agro</h2><p>Your sign-in code:</p><p style="font-size:30px;font-weight:bold;letter-spacing:6px">${code}</p><p>It is valid for 5 minutes. Do not share it with anyone.</p></div>`,
+        text: `BK Agro code: ${code}. Valid for 5 minutes. Do not share it with anyone.` }) });
+    if (!r.ok) console.error("Email code failed:", r.status, await r.text().catch(() => ""));
+    return r.ok;
+  } catch (e) { console.error("Email code failed:", e && e.message); return false; }
+}
+const resp = (data, status = 200, cookie = null) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) } });
+
+async function handleAccount(request, env, path) {
+  if (path === "/api/account/config") return resp({ ok: true, enabled: !!env.BK_KV, emailCode: !!env.RESEND_API_KEY, smsCode: !!(env.SMS_API_KEY && env.SMS_MASK) });
+  if (!env.BK_KV) return resp({ ok: false, error: "Accounts are not switched on yet." }, 503);
+  if (path === "/api/account/logout") return resp({ ok: true }, 200, `${USER_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
+  if (request.method !== "POST" && path !== "/api/account/me" && path !== "/api/account/orders") return resp({ ok: false, error: "Use POST." }, 405);
+  const d = request.method === "POST" ? await readBody(request) : {};
+
+  // 1) Send a 6-digit code by SMS or email. Max 1 per minute and 5 per day for each number/email.
+  if (path === "/api/account/code") {
+    const channel = d.channel === "email" ? "email" : "sms";
+    const to = channel === "email" ? normEmail(d.to) : String(d.to || "").replace(/\D/g, "").replace(/^88/, "");
+    if (channel === "email" ? !okEmail(to) : !okMobile(to)) return resp({ ok: false, error: channel === "email" ? "সঠিক ইমেইল দিন।" : "সঠিক ১১ অঙ্কের মোবাইল নম্বর দিন।" }, 400);
+    if (channel === "email" && !env.RESEND_API_KEY) return resp({ ok: false, error: "ইমেইলে কোড পাঠানো এখনো চালু হয়নি। মোবাইল বা পাসওয়ার্ড দিয়ে ঢুকুন।" }, 503);
+    if (d.purpose === "login-email" && !(await findUser(env, "email", to))) return resp({ ok: false, error: "এই ইমেইলে কোনো অ্যাকাউন্ট নেই। মোবাইল দিয়ে নতুন অ্যাকাউন্ট খুলুন।" }, 404);
+    const day = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+    if (await env.BK_KV.get(`rl1:${channel}:${to}`)) return resp({ ok: false, error: "১ মিনিট পরে আবার চেষ্টা করুন।", wait: 60 }, 429);
+    const sent = Number(await env.BK_KV.get(`rld:${channel}:${to}:${day}`)) || 0;
+    if (sent >= OTP_PER_DAY) return resp({ ok: false, error: "আজ এই নম্বর/ইমেইলে অনেকবার কোড পাঠানো হয়েছে। কাল আবার চেষ্টা করুন বা WhatsApp-এ যোগাযোগ করুন।" }, 429);
+    const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
+    const salt = randHex(8);
+    await env.BK_KV.put(`otp:${channel}:${to}`, JSON.stringify({ h: await hmac(userKey(env) + salt, code), salt, tries: 0, exp: Date.now() + OTP_TTL * 1000 }), { expirationTtl: OTP_TTL });
+    await env.BK_KV.put(`rl1:${channel}:${to}`, "1", { expirationTtl: 60 });
+    await env.BK_KV.put(`rld:${channel}:${to}:${day}`, String(sent + 1), { expirationTtl: 86400 });
+    const ok = channel === "email" ? await sendEmailCode(env, to, code) : await sendSms(env, to, `BK Agro code: ${code}. Valid for 5 minutes. Do not share it with anyone.`);
+    if (!ok) return resp({ ok: false, error: "কোড পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।" }, 502);
+    return resp({ ok: true, wait: 60 });
+  }
+
+  // 2) Check the code. Mobile: signs in, or opens a new account. Email: signs in to the account with that email,
+  //    or (when signed in) adds the email to the account.
+  if (path === "/api/account/verify") {
+    const channel = d.channel === "email" ? "email" : "sms";
+    const to = channel === "email" ? normEmail(d.to) : String(d.to || "").replace(/\D/g, "").replace(/^88/, "");
+    const key = `otp:${channel}:${to}`;
+    const rec = await env.BK_KV.get(key, "json");
+    if (!rec || rec.exp < Date.now()) return resp({ ok: false, error: "কোডের মেয়াদ শেষ। নতুন কোড চান।" }, 400);
+    if (rec.tries >= OTP_MAX_TRIES) return resp({ ok: false, error: "অনেকবার ভুল হয়েছে। নতুন কোড চান।" }, 429);
+    const good = sameText(await hmac(userKey(env) + rec.salt, String(d.code || "").trim()), rec.h);
+    if (!good) { rec.tries++; await env.BK_KV.put(key, JSON.stringify(rec), { expirationTtl: Math.max(60, Math.ceil((rec.exp - Date.now()) / 1000)) }); return resp({ ok: false, error: `কোড মেলেনি। আর ${OTP_MAX_TRIES - rec.tries} বার চেষ্টা করতে পারবেন।` }, 400); }
+    await env.BK_KV.delete(key);
+    const me = await userFromRequest(request, env);
+    let u, created = false;
+    if (channel === "sms") {
+      u = await findUser(env, "mobile", to);
+      if (!u && me) { u = me; u.mobile = to; u.mobileVerified = true; await saveUser(env, u); await env.BK_KV.put("idx:mobile:" + to, u.id); }
+      if (!u) { u = await newUser(env, { mobile: to, mobileVerified: true, name: clip(d.name, 80), email: okEmail(normEmail(d.email)) && !(await findUser(env, "email", normEmail(d.email))) ? normEmail(d.email) : "" }); created = true;
+        if (d.password && String(d.password).length >= 6) { u.salt = randHex(16); u.passHash = await pbkdf2(String(d.password), u.salt); await saveUser(env, u); } }
+      else if (!u.mobileVerified) { u.mobileVerified = true; await saveUser(env, u); }
+    } else {
+      u = await findUser(env, "email", to);
+      if (!u && me) { u = me; u.email = to; u.emailVerified = true; await saveUser(env, u); await env.BK_KV.put("idx:email:" + to, u.id); }
+      if (!u) return resp({ ok: false, error: "এই ইমেইলে কোনো অ্যাকাউন্ট নেই।" }, 404);
+      if (!u.emailVerified) { u.emailVerified = true; await saveUser(env, u); }
+    }
+    return resp({ ok: true, created, user: publicUser(u) }, 200, await userCookie(env, u.id));
+  }
+
+  // 3) Email + password.
+  if (path === "/api/account/login") {
+    const email = normEmail(d.email);
+    const u = okEmail(email) ? await findUser(env, "email", email) : null;
+    const good = u && u.passHash && sameText(await pbkdf2(String(d.password || ""), u.salt), u.passHash);
+    if (!good) { await new Promise(r => setTimeout(r, 700)); return resp({ ok: false, error: "ইমেইল বা পাসওয়ার্ড মেলেনি। পাসওয়ার্ড ভুলে গেলে মোবাইল কোড দিয়ে ঢুকে নতুন পাসওয়ার্ড দিন।" }, 401); }
+    return resp({ ok: true, user: publicUser(u) }, 200, await userCookie(env, u.id));
+  }
+
+  const u = await userFromRequest(request, env);
+  if (!u) return resp({ ok: false, signedIn: false }, 401);
+  if (path === "/api/account/me") return resp({ ok: true, user: publicUser(u) });
+
+  if (path === "/api/account/profile") {
+    if (d.name !== undefined) u.name = clip(d.name, 80);
+    for (const k of ["address", "area", "landmark"]) if (d[k] !== undefined) u[k] = clip(d[k], k === "address" ? 300 : 120);
+    if (d.email !== undefined && normEmail(d.email) !== u.email) {
+      const e = normEmail(d.email);
+      if (e && !okEmail(e)) return resp({ ok: false, error: "সঠিক ইমেইল দিন।" }, 400);
+      if (e && (await findUser(env, "email", e))) return resp({ ok: false, error: "এই ইমেইল অন্য অ্যাকাউন্টে আছে।" }, 409);
+      if (u.email) await env.BK_KV.delete("idx:email:" + u.email);
+      u.email = e; u.emailVerified = false;
+      if (e) await env.BK_KV.put("idx:email:" + e, u.id);
+    }
+    if (d.password !== undefined && d.password !== "") {
+      if (String(d.password).length < 6) return resp({ ok: false, error: "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।" }, 400);
+      if (!u.email) return resp({ ok: false, error: "পাসওয়ার্ড দিয়ে ঢোকার জন্য আগে একটা ইমেইল দিন।" }, 400);
+      u.salt = randHex(16); u.passHash = await pbkdf2(String(d.password), u.salt);
+    }
+    await saveUser(env, u);
+    return resp({ ok: true, user: publicUser(u) });
+  }
+
+  if (path === "/api/account/orders") {
+    if (!u.mobile || !u.mobileVerified) return resp({ ok: true, orders: [], needMobile: true });
+    if (!env.SHEET_URL || !env.SHEET_TOKEN) return resp({ ok: true, orders: [] });
+    try {
+      const r = await fetch(env.SHEET_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: env.SHEET_TOKEN, action: "orders", mobile: u.mobile }) });
+      const body = await r.json().catch(() => ({}));
+      return resp({ ok: true, orders: Array.isArray(body.orders) ? body.orders : [], sheetOk: !!body.ok });
+    } catch (e) { console.error("Order history failed:", e && e.message); return resp({ ok: true, orders: [], sheetOk: false }); }
+  }
+  return resp({ ok: false, error: "Not found." }, 404);
+}
+
 // POST /api/inquiry: availability questions for inquiry-only products (e.g. Buffalo Meat).
 // Email only; it does not touch orders or the Google Sheet.
 async function handleInquiry(request, env) {
@@ -546,6 +699,7 @@ export default {
     if (path === "/api/order" || path === "/api/order/") return handleOrder(request, env);
     if (path === "/api/inquiry" || path === "/api/inquiry/") return handleInquiry(request, env);
     if (path.startsWith("/api/admin/")) return handleAdmin(request, env, path.replace(/\/$/, ""));
+    if (path.startsWith("/api/account/")) return handleAccount(request, env, path.replace(/\/$/, ""));
     return env.ASSETS.fetch(request);
   }
 };

@@ -5,5 +5,6 @@ Disallow: /checkout.html
 Disallow: /api/
 Disallow: /admin
 Disallow: /admin.html
+Disallow: /account.html
 
 Sitemap: https://bkagrobd.com/sitemap.xml
