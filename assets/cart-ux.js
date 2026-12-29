@@ -52,7 +52,7 @@
     if (!badge) return;
     var n = total();
     badge.textContent = n > 99 ? '99+' : String(n);
-    fab.classList.toggle('empty', n === 0);
+    fab.classList.toggle('bk-cart-empty', n === 0);
   }
 
   var before = snapshot(), prevTotal = total();

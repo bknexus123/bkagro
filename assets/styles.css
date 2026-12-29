@@ -585,7 +585,7 @@ body{background:#fdfcf9;color:#243c30}
 .bk-cart-fab{position:fixed;right:22px;bottom:92px;z-index:10000;width:58px;height:58px;border-radius:50%;background:#173c2a;color:#fff!important;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 26px #123c2466;text-decoration:none!important;transition:transform .2s,background .25s}
 .bk-cart-fab:hover{transform:translateY(-3px);background:#24563d}
 .bk-cart-fab-badge{position:absolute;z-index:2;top:-4px;right:-4px;min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:#d64534;color:#fff;font:800 12px/22px system-ui,sans-serif;text-align:center;border:2px solid #fff;box-sizing:border-box}
-.bk-cart-fab.empty .bk-cart-fab-badge{background:#8a9a90}
+.bk-cart-fab.bk-cart-empty .bk-cart-fab-badge{background:#8a9a90}
 .bk-cart-fab-done{position:absolute;inset:0;border-radius:50%;background:#2f9e5b;display:flex;align-items:center;justify-content:center;font:800 26px/1 system-ui,sans-serif;opacity:0;transform:scale(.6);transition:opacity .25s,transform .25s}
 .bk-cart-fab.done .bk-cart-fab-done{opacity:1;transform:scale(1)}
 .bk-cart-fab.bump{animation:bkCartBump .55s cubic-bezier(.3,1.6,.5,1)}
