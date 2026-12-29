@@ -598,3 +598,4 @@ body{background:#fdfcf9;color:#243c30}
 @media (max-width:640px){.bk-cart-fab{right:16px;bottom:84px;width:54px;height:54px}.bk-added{bottom:150px;font-size:14px}}
 /* Added-to-cart button: a clearly different colour (orange) for 3 seconds */
 .added-flash,.product .btn.added-flash,.product .btn.btn-pcs.added-flash,#detailAdd.added-flash{background:#e8731c!important;border-color:#e8731c!important;color:#fff!important;box-shadow:0 6px 18px #e8731c55!important}
+.bk-cart-fab svg{width:26px!important;height:26px!important;min-width:26px;flex:none;display:block!important}
