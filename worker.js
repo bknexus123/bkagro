@@ -326,9 +326,9 @@ ${hasPcs ? `<p style="background:#fbf6e7;border:1px solid #efe2b8;padding:10px 1
 
 
 // ---------- Admin (Dec 30, 2026) ----------
-// Two admin logins. Passwords live only in Cloudflare secrets ADMIN_PASS_ISTIAK and ADMIN_PASS_MASIAT.
+// Two admin logins. Passwords live only in Cloudflare secrets ADMIN_PASS_ISTIAK and ADMIN_PASS_MASHIAD.
 // A login gives a signed cookie for 12 hours; changing a password signs that admin out everywhere.
-const ADMINS = { istiak: { label: "Istiak", secret: "ADMIN_PASS_ISTIAK" }, masiat: { label: "Masiat", secret: "ADMIN_PASS_MASIAT" } };
+const ADMINS = { istiak: { label: "Istiak", secret: "ADMIN_PASS_ISTIAK" }, mashiad: { label: "Mashiad", secret: "ADMIN_PASS_MASHIAD" } };
 const ADMIN_COOKIE = "bk_admin", ADMIN_HOURS = 12;
 const enc = new TextEncoder();
 const hex = buf => [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -558,20 +558,20 @@ async function handleAccount(request, env, path) {
   if (path === "/api/account/code") {
     const channel = d.channel === "email" ? "email" : "sms";
     const to = channel === "email" ? normEmail(d.to) : String(d.to || "").replace(/\D/g, "").replace(/^88/, "");
-    if (channel === "email" ? !okEmail(to) : !okMobile(to)) return resp({ ok: false, error: channel === "email" ? "সঠিক ইমেইল দিন।" : "সঠিক ১১ অঙ্কের মোবাইল নম্বর দিন।" }, 400);
-    if (channel === "email" && !env.RESEND_API_KEY) return resp({ ok: false, error: "ইমেইলে কোড পাঠানো এখনো চালু হয়নি। মোবাইল বা পাসওয়ার্ড দিয়ে ঢুকুন।" }, 503);
-    if (d.purpose === "login-email" && !(await findUser(env, "email", to))) return resp({ ok: false, error: "এই ইমেইলে কোনো অ্যাকাউন্ট নেই। মোবাইল দিয়ে নতুন অ্যাকাউন্ট খুলুন।" }, 404);
+    if (channel === "email" ? !okEmail(to) : !okMobile(to)) return resp({ ok: false, error: channel === "email" ? "Please enter a valid email." : "Please enter a valid 11-digit mobile number." }, 400);
+    if (channel === "email" && !env.RESEND_API_KEY) return resp({ ok: false, error: "Email codes are not available yet. Please sign in with your mobile or password." }, 503);
+    if (d.purpose === "login-email" && !(await findUser(env, "email", to))) return resp({ ok: false, error: "No account uses this email. Please sign up with your mobile number." }, 404);
     const day = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
-    if (await env.BK_KV.get(`rl1:${channel}:${to}`)) return resp({ ok: false, error: "১ মিনিট পরে আবার চেষ্টা করুন।", wait: 60 }, 429);
+    if (await env.BK_KV.get(`rl1:${channel}:${to}`)) return resp({ ok: false, error: "Please wait 1 minute and try again.", wait: 60 }, 429);
     const sent = Number(await env.BK_KV.get(`rld:${channel}:${to}:${day}`)) || 0;
-    if (sent >= OTP_PER_DAY) return resp({ ok: false, error: "আজ এই নম্বর/ইমেইলে অনেকবার কোড পাঠানো হয়েছে। কাল আবার চেষ্টা করুন বা WhatsApp-এ যোগাযোগ করুন।" }, 429);
+    if (sent >= OTP_PER_DAY) return resp({ ok: false, error: "Too many codes today. Please try again tomorrow or contact us on WhatsApp." }, 429);
     const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 1000000).padStart(6, "0");
     const salt = randHex(8);
     await env.BK_KV.put(`otp:${channel}:${to}`, JSON.stringify({ h: await hmac(userKey(env) + salt, code), salt, tries: 0, exp: Date.now() + OTP_TTL * 1000 }), { expirationTtl: OTP_TTL });
     await env.BK_KV.put(`rl1:${channel}:${to}`, "1", { expirationTtl: 60 });
     await env.BK_KV.put(`rld:${channel}:${to}:${day}`, String(sent + 1), { expirationTtl: 86400 });
     const ok = channel === "email" ? await sendEmailCode(env, to, code) : await sendSms(env, to, `BK Agro code: ${code}. Valid for 5 minutes. Do not share it with anyone.`);
-    if (!ok) return resp({ ok: false, error: "কোড পাঠানো যায়নি। একটু পরে আবার চেষ্টা করুন।" }, 502);
+    if (!ok) return resp({ ok: false, error: "We could not send the code. Please try again in a moment." }, 502);
     return resp({ ok: true, wait: 60 });
   }
 
@@ -582,10 +582,10 @@ async function handleAccount(request, env, path) {
     const to = channel === "email" ? normEmail(d.to) : String(d.to || "").replace(/\D/g, "").replace(/^88/, "");
     const key = `otp:${channel}:${to}`;
     const rec = await env.BK_KV.get(key, "json");
-    if (!rec || rec.exp < Date.now()) return resp({ ok: false, error: "কোডের মেয়াদ শেষ। নতুন কোড চান।" }, 400);
-    if (rec.tries >= OTP_MAX_TRIES) return resp({ ok: false, error: "অনেকবার ভুল হয়েছে। নতুন কোড চান।" }, 429);
+    if (!rec || rec.exp < Date.now()) return resp({ ok: false, error: "This code has expired. Please request a new one." }, 400);
+    if (rec.tries >= OTP_MAX_TRIES) return resp({ ok: false, error: "Too many wrong tries. Please request a new code." }, 429);
     const good = sameText(await hmac(userKey(env) + rec.salt, String(d.code || "").trim()), rec.h);
-    if (!good) { rec.tries++; await env.BK_KV.put(key, JSON.stringify(rec), { expirationTtl: Math.max(60, Math.ceil((rec.exp - Date.now()) / 1000)) }); return resp({ ok: false, error: `কোড মেলেনি। আর ${OTP_MAX_TRIES - rec.tries} বার চেষ্টা করতে পারবেন।` }, 400); }
+    if (!good) { rec.tries++; await env.BK_KV.put(key, JSON.stringify(rec), { expirationTtl: Math.max(60, Math.ceil((rec.exp - Date.now()) / 1000)) }); return resp({ ok: false, error: `Wrong code. ${OTP_MAX_TRIES - rec.tries} tries left.` }, 400); }
     await env.BK_KV.delete(key);
     const me = await userFromRequest(request, env);
     let u, created = false;
@@ -598,7 +598,7 @@ async function handleAccount(request, env, path) {
     } else {
       u = await findUser(env, "email", to);
       if (!u && me) { u = me; u.email = to; u.emailVerified = true; await saveUser(env, u); await env.BK_KV.put("idx:email:" + to, u.id); }
-      if (!u) return resp({ ok: false, error: "এই ইমেইলে কোনো অ্যাকাউন্ট নেই।" }, 404);
+      if (!u) return resp({ ok: false, error: "No account uses this email." }, 404);
       if (!u.emailVerified) { u.emailVerified = true; await saveUser(env, u); }
     }
     return resp({ ok: true, created, user: publicUser(u) }, 200, await userCookie(env, u.id));
@@ -609,7 +609,7 @@ async function handleAccount(request, env, path) {
     const email = normEmail(d.email);
     const u = okEmail(email) ? await findUser(env, "email", email) : null;
     const good = u && u.passHash && sameText(await pbkdf2(String(d.password || ""), u.salt), u.passHash);
-    if (!good) { await new Promise(r => setTimeout(r, 700)); return resp({ ok: false, error: "ইমেইল বা পাসওয়ার্ড মেলেনি। পাসওয়ার্ড ভুলে গেলে মোবাইল কোড দিয়ে ঢুকে নতুন পাসওয়ার্ড দিন।" }, 401); }
+    if (!good) { await new Promise(r => setTimeout(r, 700)); return resp({ ok: false, error: "Wrong email or password. Forgot it? Sign in with a mobile code and set a new password." }, 401); }
     return resp({ ok: true, user: publicUser(u) }, 200, await userCookie(env, u.id));
   }
 
@@ -622,15 +622,15 @@ async function handleAccount(request, env, path) {
     for (const k of ["address", "area", "landmark"]) if (d[k] !== undefined) u[k] = clip(d[k], k === "address" ? 300 : 120);
     if (d.email !== undefined && normEmail(d.email) !== u.email) {
       const e = normEmail(d.email);
-      if (e && !okEmail(e)) return resp({ ok: false, error: "সঠিক ইমেইল দিন।" }, 400);
-      if (e && (await findUser(env, "email", e))) return resp({ ok: false, error: "এই ইমেইল অন্য অ্যাকাউন্টে আছে।" }, 409);
+      if (e && !okEmail(e)) return resp({ ok: false, error: "Please enter a valid email." }, 400);
+      if (e && (await findUser(env, "email", e))) return resp({ ok: false, error: "This email is already used by another account." }, 409);
       if (u.email) await env.BK_KV.delete("idx:email:" + u.email);
       u.email = e; u.emailVerified = false;
       if (e) await env.BK_KV.put("idx:email:" + e, u.id);
     }
     if (d.password !== undefined && d.password !== "") {
-      if (String(d.password).length < 6) return resp({ ok: false, error: "পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের দিন।" }, 400);
-      if (!u.email) return resp({ ok: false, error: "পাসওয়ার্ড দিয়ে ঢোকার জন্য আগে একটা ইমেইল দিন।" }, 400);
+      if (String(d.password).length < 6) return resp({ ok: false, error: "Password must be at least 6 characters." }, 400);
+      if (!u.email) return resp({ ok: false, error: "Add an email first to sign in with a password." }, 400);
       u.salt = randHex(16); u.passHash = await pbkdf2(String(d.password), u.salt);
     }
     await saveUser(env, u);

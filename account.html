@@ -24,60 +24,60 @@
 .hidden{display:none!important}
 </style>
 </head><body><div id="header"></div>
-<section class="pagehero"><div class="wrap"><h1 id="accTitle">Sign in</h1><p id="accLead" lang="bn">অ্যাকাউন্টে ঢুকে আপনার অর্ডারের অবস্থা আর আগের অর্ডার দেখুন।</p></div></section>
+<section class="pagehero"><div class="wrap"><h1 id="accTitle">Sign in</h1><p id="accLead">Sign in to track your orders and see your order history.</p></div></section>
 <section class="section"><div class="wrap acc-wrap">
 
 <div id="signin" class="acc-card hidden">
   <div class="acc-tabs" role="tablist">
-    <button type="button" class="on" data-m="sms">📱 মোবাইল কোড</button>
-    <button type="button" data-m="pass">🔑 ইমেইল + পাসওয়ার্ড</button>
-    <button type="button" data-m="email" class="hidden" id="tabEmail">✉️ ইমেইল কোড</button>
+    <button type="button" class="on" data-m="sms">📱 Mobile code</button>
+    <button type="button" data-m="pass">🔑 Email + password</button>
+    <button type="button" data-m="email" class="hidden" id="tabEmail">✉️ Email code</button>
   </div>
 
   <form id="fSms">
-    <div id="smsStep1"><label for="sMobile">মোবাইল নম্বর</label><input id="sMobile" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel">
-      <div id="signupExtra" class="hidden"><label for="sName">আপনার নাম</label><input id="sName" maxlength="80" autocomplete="name">
-        <label for="sEmail">ইমেইল (ঐচ্ছিক)</label><input id="sEmail" type="email" maxlength="120" autocomplete="email">
-        <label for="sPass">পাসওয়ার্ড (ঐচ্ছিক, ইমেইল দিয়ে ঢোকার জন্য)</label><input id="sPass" type="password" minlength="6" autocomplete="new-password"></div>
-      <button class="btn" type="submit" id="sSend">কোড পাঠান</button>
-      <p class="acc-hint" id="sHint">মোবাইলে ৬ অঙ্কের একটা কোড যাবে। নতুন হলে নিজে থেকে অ্যাকাউন্ট খুলে যাবে।</p>
-      <button type="button" class="acc-link" id="toSignup">নতুন অ্যাকাউন্ট খুলুন (নাম, ইমেইল, পাসওয়ার্ডসহ)</button></div>
-    <div id="smsStep2" class="hidden"><label for="sCode">কোড লিখুন</label><input id="sCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
+    <div id="smsStep1"><label for="sMobile">Mobile number</label><input id="sMobile" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel">
+      <div id="signupExtra" class="hidden"><label for="sName">Your name</label><input id="sName" maxlength="80" autocomplete="name">
+        <label for="sEmail">Email (optional)</label><input id="sEmail" type="email" maxlength="120" autocomplete="email">
+        <label for="sPass">Password (optional, for email sign-in)</label><input id="sPass" type="password" minlength="6" autocomplete="new-password"></div>
+      <button class="btn" type="submit" id="sSend">Send code</button>
+      <p class="acc-hint" id="sHint">We will text you a 6-digit code. New customers get an account automatically.</p>
+      <button type="button" class="acc-link" id="toSignup">Create a new account (with name, email, password)</button></div>
+    <div id="smsStep2" class="hidden"><label for="sCode">Enter code</label><input id="sCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••">
       <p class="acc-hint" id="sSentTo"></p>
-      <button class="btn" type="submit">যাচাই করে ঢুকুন</button>
-      <button type="button" class="acc-link" id="sResend" disabled>আবার কোড পাঠান</button> · <button type="button" class="acc-link" id="sBack">নম্বর বদলান</button></div>
+      <button class="btn" type="submit">Verify and sign in</button>
+      <button type="button" class="acc-link" id="sResend" disabled>Resend code</button> · <button type="button" class="acc-link" id="sBack">Change number</button></div>
     <div id="sMsg"></div>
   </form>
 
   <form id="fPass" class="hidden">
-    <label for="pEmail">ইমেইল</label><input id="pEmail" type="email" autocomplete="email" maxlength="120">
-    <label for="pPass">পাসওয়ার্ড</label><input id="pPass" type="password" autocomplete="current-password">
-    <button class="btn" type="submit">ঢুকুন</button>
-    <p class="acc-hint">পাসওয়ার্ড ভুলে গেছেন? "মোবাইল কোড" দিয়ে ঢুকে প্রোফাইল থেকে নতুন পাসওয়ার্ড দিন।</p>
+    <label for="pEmail">Email</label><input id="pEmail" type="email" autocomplete="email" maxlength="120">
+    <label for="pPass">Password</label><input id="pPass" type="password" autocomplete="current-password">
+    <button class="btn" type="submit">Sign in</button>
+    <p class="acc-hint">Forgot your password? Sign in with "Mobile code" and set a new one in your profile.</p>
     <div id="pMsg"></div>
   </form>
 
   <form id="fEmail" class="hidden">
-    <div id="eStep1"><label for="eEmail">ইমেইল</label><input id="eEmail" type="email" autocomplete="email" maxlength="120"><button class="btn" type="submit">ইমেইলে কোড পাঠান</button></div>
-    <div id="eStep2" class="hidden"><label for="eCode">কোড লিখুন</label><input id="eCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"><p class="acc-hint" id="eSentTo"></p>
-      <button class="btn" type="submit">যাচাই করে ঢুকুন</button><button type="button" class="acc-link" id="eResend" disabled>আবার কোড পাঠান</button></div>
+    <div id="eStep1"><label for="eEmail">Email</label><input id="eEmail" type="email" autocomplete="email" maxlength="120"><button class="btn" type="submit">Send code to email</button></div>
+    <div id="eStep2" class="hidden"><label for="eCode">Enter code</label><input id="eCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="••••••"><p class="acc-hint" id="eSentTo"></p>
+      <button class="btn" type="submit">Verify and sign in</button><button type="button" class="acc-link" id="eResend" disabled>Resend code</button></div>
     <div id="eMsg"></div>
   </form>
 </div>
 
 <div id="acct" class="hidden">
-  <div class="acc-card"><h2 style="margin:0 0 4px">আমার অর্ডার</h2><p class="acc-hint" id="ordHint">আপনার মোবাইল নম্বরে দেওয়া সব অর্ডার এখানে দেখাবে।</p><div id="orders">লোড হচ্ছে…</div></div>
-  <form class="acc-card" id="fProfile"><h2 style="margin:0">আমার তথ্য</h2>
-    <label for="uName">নাম</label><input id="uName" maxlength="80">
-    <label>মোবাইল</label><input id="uMobile" disabled>
-    <label for="uEmail">ইমেইল</label><input id="uEmail" type="email" maxlength="120">
-    <label for="uAddr">ঠিকানা (বাসা / ফ্ল্যাট / রোড)</label><input id="uAddr" maxlength="300">
-    <label for="uArea">এলাকা</label><input id="uArea" maxlength="120">
-    <label for="uLand">কাছের পরিচিত জায়গা</label><input id="uLand" maxlength="120">
-    <label for="uPass" id="uPassLbl">নতুন পাসওয়ার্ড (ঐচ্ছিক)</label><input id="uPass" type="password" minlength="6" autocomplete="new-password" placeholder="বদলাতে না চাইলে খালি রাখুন">
-    <button class="btn" type="submit">সেভ করুন</button><div id="uMsg"></div>
+  <div class="acc-card"><h2 style="margin:0 0 4px">My orders</h2><p class="acc-hint" id="ordHint">All orders placed with your mobile number show here.</p><div id="orders">Loading…</div></div>
+  <form class="acc-card" id="fProfile"><h2 style="margin:0">My details</h2>
+    <label for="uName">Name</label><input id="uName" maxlength="80">
+    <label>Mobile</label><input id="uMobile" disabled>
+    <label for="uEmail">Email</label><input id="uEmail" type="email" maxlength="120">
+    <label for="uAddr">Address (house / flat / road)</label><input id="uAddr" maxlength="300">
+    <label for="uArea">Area</label><input id="uArea" maxlength="120">
+    <label for="uLand">Nearby landmark</label><input id="uLand" maxlength="120">
+    <label for="uPass" id="uPassLbl">New password (optional)</label><input id="uPass" type="password" minlength="6" autocomplete="new-password" placeholder="Leave empty to keep it">
+    <button class="btn" type="submit">Save</button><div id="uMsg"></div>
   </form>
-  <div class="acc-card" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn outline" href="https://wa.me/8801342117777" style="flex:1;justify-content:center">WhatsApp-এ কথা বলুন</a><button class="btn outline" type="button" id="logout" style="flex:1;justify-content:center">সাইন আউট</button></div>
+  <div class="acc-card" style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn outline" href="https://wa.me/8801342117777" style="flex:1;justify-content:center">Chat on WhatsApp</a><button class="btn outline" type="button" id="logout" style="flex:1;justify-content:center">Sign out</button></div>
 </div>
 
 </div></section><div id="footer"></div><script src="assets/site.js"></script><script src="assets/products.js"></script><script src="assets/app.js"></script><script src="assets/cart-ux.js"></script><script src="assets/account-ui.js"></script>
@@ -89,10 +89,10 @@ const msg=(el,t,ok)=>{$(el).innerHTML=t?'<div class="acc-msg '+(ok?'ok':'err')+'
 const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let signup=false, sTo='', eTo='';
 function signedIn(u){try{localStorage.setItem('bk_signed','1');localStorage.setItem('bk_user_name',u.name||'');}catch(e){}
-  $('#signin').classList.add('hidden');$('#acct').classList.remove('hidden');$('#accTitle').textContent='My Account';$('#accLead').textContent='স্বাগতম'+(u.name?', '+u.name:'')+'!';
+  $('#signin').classList.add('hidden');$('#acct').classList.remove('hidden');$('#accTitle').textContent='My Account';$('#accLead').textContent='Welcome'+(u.name?', '+u.name:'')+'!';
   $('#uName').value=u.name||'';$('#uMobile').value=u.mobile||'';$('#uEmail').value=u.email||'';$('#uAddr').value=u.address||'';$('#uArea').value=u.area||'';$('#uLand').value=u.landmark||'';
-  $('#uPassLbl').textContent=u.hasPassword?'নতুন পাসওয়ার্ড (বদলাতে চাইলে)':'পাসওয়ার্ড সেট করুন (ইমেইল দিয়ে ঢোকার জন্য)';
-  if(!u.name)msg('#uMsg','আপনার নামটা লিখে সেভ করুন।',false);
+  $('#uPassLbl').textContent=u.hasPassword?'New password (to change it)':'Set a password (for email sign-in)';
+  if(!u.name)msg('#uMsg','Please add your name and save.',false);
   loadOrders();}
 function showSignin(){$('#acct').classList.add('hidden');$('#signin').classList.remove('hidden');}
 fetch('/api/account/config').then(r=>r.json()).then(c=>{if(c.emailCode)$('#tabEmail').classList.remove('hidden');}).catch(()=>{});
@@ -100,40 +100,40 @@ fetch('/api/account/me',{credentials:'same-origin'}).then(r=>r.json()).then(d=>d
 
 document.querySelectorAll('.acc-tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.acc-tabs button').forEach(x=>x.classList.toggle('on',x===b));
   $('#fSms').classList.toggle('hidden',b.dataset.m!=='sms');$('#fPass').classList.toggle('hidden',b.dataset.m!=='pass');$('#fEmail').classList.toggle('hidden',b.dataset.m!=='email');});
-$('#toSignup').onclick=()=>{signup=!signup;$('#signupExtra').classList.toggle('hidden',!signup);$('#toSignup').textContent=signup?'শুধু মোবাইল কোড দিয়ে ঢুকুন':'নতুন অ্যাকাউন্ট খুলুন (নাম, ইমেইল, পাসওয়ার্ডসহ)';$('#accTitle').textContent=signup?'Sign up':'Sign in';};
+$('#toSignup').onclick=()=>{signup=!signup;$('#signupExtra').classList.toggle('hidden',!signup);$('#toSignup').textContent=signup?'Sign in with mobile code only':'Create a new account (with name, email, password)';$('#accTitle').textContent=signup?'Sign up':'Sign in';};
 
 function timer(btn,secs){let n=secs||60;btn.disabled=true;const base=btn.dataset.base||(btn.dataset.base=btn.textContent);btn.textContent=base+' ('+n+')';const t=setInterval(()=>{n--;if(n<=0){clearInterval(t);btn.disabled=false;btn.textContent=base;}else btn.textContent=base+' ('+n+')';},1000);}
-async function sendSms(){const m=$('#sMobile').value.replace(/\D/g,'');if(!/^01[3-9]\d{8}$/.test(m)){msg('#sMsg','সঠিক ১১ অঙ্কের মোবাইল নম্বর দিন।');return false;}
-  if(signup&&!$('#sName').value.trim()){msg('#sMsg','আপনার নাম লিখুন।');return false;}
-  const d=await post('code',{channel:'sms',to:m});if(!d.ok){msg('#sMsg',esc(d.error||'কোড পাঠানো যায়নি।'));return false;}
-  sTo=m;$('#smsStep1').classList.add('hidden');$('#smsStep2').classList.remove('hidden');$('#sSentTo').textContent=m+' নম্বরে কোড পাঠানো হয়েছে। ৫ মিনিট পর্যন্ত কাজ করবে।';msg('#sMsg','');timer($('#sResend'),d.wait);$('#sCode').focus();return true;}
+async function sendSms(){const m=$('#sMobile').value.replace(/\D/g,'');if(!/^01[3-9]\d{8}$/.test(m)){msg('#sMsg','Please enter a valid 11-digit mobile number.');return false;}
+  if(signup&&!$('#sName').value.trim()){msg('#sMsg','Please enter your name.');return false;}
+  const d=await post('code',{channel:'sms',to:m});if(!d.ok){msg('#sMsg',esc(d.error||'Could not send the code.'));return false;}
+  sTo=m;$('#smsStep1').classList.add('hidden');$('#smsStep2').classList.remove('hidden');$('#sSentTo').textContent=m+': code sent. It works for 5 minutes.';msg('#sMsg','');timer($('#sResend'),d.wait);$('#sCode').focus();return true;}
 $('#fSms').addEventListener('submit',async e=>{e.preventDefault();
   if(!sTo){const b=$('#sSend');b.disabled=true;await sendSms();b.disabled=false;return;}
-  const code=$('#sCode').value.trim();if(!/^\d{6}$/.test(code)){msg('#sMsg','৬ অঙ্কের কোড লিখুন।');return;}
+  const code=$('#sCode').value.trim();if(!/^\d{6}$/.test(code)){msg('#sMsg','Enter the 6-digit code.');return;}
   const d=await post('verify',{channel:'sms',to:sTo,code,name:$('#sName').value.trim(),email:$('#sEmail').value.trim(),password:$('#sPass').value});
-  if(d.ok)signedIn(d.user);else msg('#sMsg',esc(d.error||'যাচাই হয়নি।'));});
-$('#sResend').onclick=async()=>{const d=await post('code',{channel:'sms',to:sTo});if(d.ok){msg('#sMsg','নতুন কোড পাঠানো হয়েছে।',true);timer($('#sResend'),d.wait);}else{msg('#sMsg',esc(d.error));if(d.wait)timer($('#sResend'),d.wait);}};
+  if(d.ok)signedIn(d.user);else msg('#sMsg',esc(d.error||'Verification failed.'));});
+$('#sResend').onclick=async()=>{const d=await post('code',{channel:'sms',to:sTo});if(d.ok){msg('#sMsg','New code sent.',true);timer($('#sResend'),d.wait);}else{msg('#sMsg',esc(d.error));if(d.wait)timer($('#sResend'),d.wait);}};
 $('#sBack').onclick=()=>{sTo='';$('#smsStep2').classList.add('hidden');$('#smsStep1').classList.remove('hidden');$('#sCode').value='';msg('#sMsg','');};
 
-$('#fPass').addEventListener('submit',async e=>{e.preventDefault();const d=await post('login',{email:$('#pEmail').value,password:$('#pPass').value});if(d.ok)signedIn(d.user);else msg('#pMsg',esc(d.error||'ঢোকা যায়নি।'));});
+$('#fPass').addEventListener('submit',async e=>{e.preventDefault();const d=await post('login',{email:$('#pEmail').value,password:$('#pPass').value});if(d.ok)signedIn(d.user);else msg('#pMsg',esc(d.error||'Could not sign in.'));});
 
 $('#fEmail').addEventListener('submit',async e=>{e.preventDefault();
-  if(!eTo){const em=$('#eEmail').value.trim();const d=await post('code',{channel:'email',to:em,purpose:'login-email'});if(!d.ok){msg('#eMsg',esc(d.error||'কোড পাঠানো যায়নি।'));return;}
-    eTo=em;$('#eStep1').classList.add('hidden');$('#eStep2').classList.remove('hidden');$('#eSentTo').textContent=em+' ঠিকানায় কোড পাঠানো হয়েছে। Spam ফোল্ডারও দেখুন।';msg('#eMsg','');timer($('#eResend'),d.wait);return;}
-  const d=await post('verify',{channel:'email',to:eTo,code:$('#eCode').value.trim()});if(d.ok)signedIn(d.user);else msg('#eMsg',esc(d.error||'যাচাই হয়নি।'));});
-$('#eResend').onclick=async()=>{const d=await post('code',{channel:'email',to:eTo,purpose:'login-email'});if(d.ok){msg('#eMsg','নতুন কোড পাঠানো হয়েছে।',true);timer($('#eResend'),d.wait);}else msg('#eMsg',esc(d.error));};
+  if(!eTo){const em=$('#eEmail').value.trim();const d=await post('code',{channel:'email',to:em,purpose:'login-email'});if(!d.ok){msg('#eMsg',esc(d.error||'Could not send the code.'));return;}
+    eTo=em;$('#eStep1').classList.add('hidden');$('#eStep2').classList.remove('hidden');$('#eSentTo').textContent=em+': code sent. Please check Spam too.';msg('#eMsg','');timer($('#eResend'),d.wait);return;}
+  const d=await post('verify',{channel:'email',to:eTo,code:$('#eCode').value.trim()});if(d.ok)signedIn(d.user);else msg('#eMsg',esc(d.error||'Verification failed.'));});
+$('#eResend').onclick=async()=>{const d=await post('code',{channel:'email',to:eTo,purpose:'login-email'});if(d.ok){msg('#eMsg','New code sent.',true);timer($('#eResend'),d.wait);}else msg('#eMsg',esc(d.error));};
 
 $('#fProfile').addEventListener('submit',async e=>{e.preventDefault();const d=await post('profile',{name:$('#uName').value,email:$('#uEmail').value,address:$('#uAddr').value,area:$('#uArea').value,landmark:$('#uLand').value,password:$('#uPass').value});
-  if(d.ok){$('#uPass').value='';msg('#uMsg','✓ সেভ হয়েছে।',true);try{localStorage.setItem('bk_user_name',d.user.name||'');}catch(e){}$('#accLead').textContent='স্বাগতম'+(d.user.name?', '+d.user.name:'')+'!';}
-  else if(d.status===401){showSignin();}else msg('#uMsg',esc(d.error||'সেভ হয়নি।'));});
+  if(d.ok){$('#uPass').value='';msg('#uMsg','✓ Saved.',true);try{localStorage.setItem('bk_user_name',d.user.name||'');}catch(e){}$('#accLead').textContent='Welcome'+(d.user.name?', '+d.user.name:'')+'!';}
+  else if(d.status===401){showSignin();}else msg('#uMsg',esc(d.error||'Could not save.'));});
 $('#logout').onclick=async()=>{await post('logout');try{localStorage.removeItem('bk_signed');localStorage.removeItem('bk_user_name');}catch(e){}location.reload();};
 
-const STEPS=['New','Confirmed','Out for Delivery','Delivered'], BN={'New':'অর্ডার পেয়েছি','Confirmed':'কনফার্মড','Out for Delivery':'ডেলিভারিতে','Delivered':'ডেলিভারড'};
+const STEPS=['New','Confirmed','Out for Delivery','Delivered'], BN={'New':'Received','Confirmed':'Confirmed','Out for Delivery':'Out for delivery','Delivered':'Delivered'};
 async function loadOrders(){const r=await fetch('/api/account/orders',{credentials:'same-origin'});const d=await r.json().catch(()=>({}));
-  if(d.needMobile){$('#orders').innerHTML='<p class="acc-hint">অর্ডার দেখতে মোবাইল নম্বর যাচাই করুন: সাইন আউট করে "মোবাইল কোড" দিয়ে ঢুকুন।</p>';return;}
-  const list=d.orders||[];if(!list.length){$('#orders').innerHTML='<p class="acc-hint">এখনো কোনো অর্ডার নেই।'+(d.sheetOk===false?' (এই মুহূর্তে অর্ডার তালিকা আনা যায়নি, পরে আবার দেখুন।)':'')+'</p><a class="btn" href="products.html" style="width:auto;margin-top:6px">পণ্য দেখুন →</a>';return;}
+  if(d.needMobile){$('#orders').innerHTML='<p class="acc-hint">To see orders, verify your mobile: sign out and sign in with "Mobile code".</p>';return;}
+  const list=d.orders||[];if(!list.length){$('#orders').innerHTML='<p class="acc-hint">No orders yet.'+(d.sheetOk===false?' (Could not load orders right now. Please try again later.)':'')+'</p><a class="btn" href="products.html" style="width:auto;margin-top:6px">Shop products →</a>';return;}
   $('#orders').innerHTML=list.map(o=>{const st=o.status||'New',i=STEPS.indexOf(st);
-    const steps=st==='Cancelled'?'<span class="cancel">বাতিল (Cancelled)</span>':'<div class="steps">'+STEPS.map((s,k)=>'<span class="'+(k<i?'done':k===i?(s==='Delivered'?'done':'now'):'')+'">'+BN[s]+'</span>').join('')+'</div>';
+    const steps=st==='Cancelled'?'<span class="cancel">Cancelled</span>':'<div class="steps">'+STEPS.map((s,k)=>'<span class="'+(k<i?'done':k===i?(s==='Delivered'?'done':'now'):'')+'">'+BN[s]+'</span>').join('')+'</div>';
     return '<div class="order"><div class="order-top"><span>'+esc(o.id)+'</span><span>'+esc(o.total||'')+'</span></div><div class="acc-hint">'+esc(o.time||'')+'</div><div class="order-items">'+(o.items||[]).map(esc).join(' · ')+'</div>'+steps+'</div>';}).join('');}
 })();
 </script></body></html>

@@ -58,10 +58,10 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
 <main>
 
 <section id="loginBox" class="card login">
-  <h1>Admin sign in</h1><p class="muted">শুধু BK Agro অ্যাডমিনদের জন্য।</p>
+  <h1>Admin sign in</h1><p class="muted">For BK Agro admins only.</p>
   <form id="loginForm">
     <label for="lu">Admin</label>
-    <select id="lu" required><option value="istiak">Istiak</option><option value="masiat">Masiat</option></select>
+    <select id="lu" required><option value="istiak">Istiak</option><option value="mashiad">Mashiad</option></select>
     <label for="lp" style="margin-top:12px">Password</label>
     <input id="lp" type="password" autocomplete="current-password" required>
     <button class="btn" style="width:100%;margin-top:16px" type="submit">Sign in</button>
@@ -78,7 +78,7 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
 
   <form id="orderForm" class="card" autocomplete="off">
     <h1>Phone order</h1>
-    <p class="muted">ফোনে আসা অর্ডার এখানে দিন। ওজন যেকোনো লেখা যাবে, যেমন 7.2 কেজি। অর্ডার শিট "3", ইমেইল আর WhatsApp গ্রুপে যাবে।</p>
+    <p class="muted">Enter phone orders here. Any weight works, e.g. 7.2 kg. The order goes to sheet "3", email and the WhatsApp group.</p>
 
     <h2 style="margin-top:16px">Customer</h2>
     <div class="grid">
@@ -99,9 +99,9 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
       <label for="fee" style="margin:0;font-weight:400">Delivery charge (৳)</label><input id="fee" type="number" min="0" step="1" style="width:110px" placeholder="auto">
       <span class="big">Total</span><span class="big" id="tot">৳ 0</span>
     </div>
-    <p class="hint" style="text-align:right">Delivery খালি রাখলে নিয়ম অনুযায়ী: ৳5,000-এর কম হলে ৳80, বেশি হলে ফ্রি।</p>
+    <p class="hint" style="text-align:right">Leave delivery empty for the usual rule: ৳80 under ৳5,000, free above.</p>
 
-    <label class="check"><input type="checkbox" id="sms" checked> কাস্টমারকে কনফার্মেশন SMS পাঠাও</label>
+    <label class="check"><input type="checkbox" id="sms" checked> Send confirmation SMS to customer</label>
     <button class="btn orange" type="submit" id="place" style="width:100%;padding:14px">Place order</button>
     <div id="orderMsg"></div>
   </form>
@@ -109,7 +109,7 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
   <div id="productsTab" class="hidden">
     <div class="card" id="plistCard">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
-        <div><h1>Products &amp; prices</h1><p class="muted">পণ্যে চাপ দিয়ে দাম, নাম, বর্ণনা, ছবি বদলান। সেভ করলে ১ মিনিটের মধ্যে সাইটে দেখাবে।</p></div>
+        <div><h1>Products &amp; prices</h1><p class="muted">Tap a product to change its price, name, description or photo. Changes show on the site within 1 minute.</p></div>
         <button class="btn" type="button" id="newProd">+ New product</button>
       </div>
       <div id="kvWarn"></div>
@@ -119,10 +119,10 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
       <button type="button" class="btn light" id="pback" style="margin-bottom:12px">← All products</button>
       <h1 id="ptitle">Edit product</h1><p class="muted" id="psub"></p>
       <div class="pedit" style="margin-top:12px">
-        <div class="ph"><img id="pimg" alt=""><label class="btn light" style="width:100%;margin-top:8px;cursor:pointer">📷 Change photo<input type="file" id="pfile" accept="image/*" hidden></label><div class="hint" id="pimgHint">ছবি নিজে থেকে ছোট করে আপলোড হবে।</div></div>
+        <div class="ph"><img id="pimg" alt=""><label class="btn light" style="width:100%;margin-top:8px;cursor:pointer">📷 Change photo<input type="file" id="pfile" accept="image/*" hidden></label><div class="hint" id="pimgHint">Photos are resized automatically.</div></div>
         <div class="grid">
           <div><label for="pn">Name (English) *</label><input id="pn" required maxlength="120"></div>
-          <div><label for="pb">Name (বাংলা)</label><input id="pb" maxlength="120"></div>
+          <div><label for="pb">Name (Bangla)</label><input id="pb" maxlength="120"></div>
           <div><label for="pp">Price (৳) *</label><input id="pp" type="number" min="0" step="any" required><div class="hint" id="punit"></div></div>
           <div id="pnewOnly" class="hidden"><label for="pcat">Category</label><select id="pcat"><option>Groceries</option><option>Eggs</option><option value="Birds">Birds (poultry)</option><option>Red Meat</option></select>
             <label for="pu" style="margin-top:8px">Sold by</label><select id="pu"><option value="kg">per kg</option><option value="500g">per 500 g pack</option><option value="box">per box (12)</option></select></div>
@@ -142,10 +142,10 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
 
   <div id="contentTab" class="hidden">
     <form class="card" id="cform" autocomplete="off">
-      <h1>Site text &amp; photos</h1><p class="muted">খালি রাখা ঘরে সাইটের আগের লেখাই থাকবে। সেভ করলে ১ মিনিটের মধ্যে সাইটে দেখাবে।</p>
+      <h1>Site text &amp; photos</h1><p class="muted">Empty fields keep the current site text. Changes show on the site within 1 minute.</p>
       <div id="kvWarn2"></div>
       <h2 style="margin-top:16px">📢 Notice bar (top of every page)</h2>
-      <div class="grid"><div class="full"><label class="check" style="margin:0 0 8px"><input type="checkbox" id="non"> Show the notice bar</label><input id="ntext" maxlength="200" placeholder="e.g. ৩১ ডিসেম্বর ডেলিভারি বন্ধ থাকবে"></div>
+      <div class="grid"><div class="full"><label class="check" style="margin:0 0 8px"><input type="checkbox" id="non"> Show the notice bar</label><input id="ntext" maxlength="200" placeholder="e.g. Fresh stock available now"></div>
         <div><label for="ncolor">Colour</label><select id="ncolor"><option value="#e8731c">Orange</option><option value="#173c2a">Dark green</option><option value="#b23b2b">Red</option><option value="#8a6d1f">Gold</option></select></div></div>
       <h2 style="margin-top:20px">📞 Contact numbers</h2>
       <div class="grid"><div><label for="cph">Phone (calls)</label><input id="cph" placeholder="+8801342117777"></div><div><label for="cwa">WhatsApp number</label><input id="cwa" placeholder="8801342117777"></div></div>
@@ -234,7 +234,7 @@ async function loadProducts(){const d=await get('catalog');if(!d.ok)return;CAT=d
  $('#plist').innerHTML=CAT.map(p=>'<div class="prow" data-id="'+esc(p.id)+'"><img src="'+esc(imgSrc(p.image))+'" alt=""><div><div class="nm">'+esc(p.name)+(p._new?'<span class="tag n">NEW</span>':'')+(p.hidden?'<span class="tag h">HIDDEN</span>':'')+(p.coming?'<span class="tag c">COMING SOON</span>':'')+(p.preorder?'<span class="tag p">PRE-ORDER</span>':'')+'</div><div class="sub">'+esc(p.bangla||'')+' · '+esc(p.category||'')+(p._changed?' · <b>edited</b>':'')+'</div></div><div class="pr">৳ '+esc(p.price)+' <span class="sub">/ '+esc(p.unit)+'</span></div><div class="st sub">Edit →</div></div>').join('');
  document.querySelectorAll('.prow').forEach(r=>r.onclick=()=>openProduct(CAT.find(p=>p.id===r.dataset.id)));}
 function openProduct(p){cur=p;newImg='';$('#pmsg').innerHTML='';$('#plistCard').classList.add('hidden');$('#pform').classList.remove('hidden');
- const isNew=!p;$('#ptitle').textContent=isNew?'New product':p.name;$('#psub').textContent=isNew?'নতুন পণ্য সাইটে যোগ হবে। অর্ডার শিটে এর আলাদা কলাম থাকবে না, Note-এ আসবে।':(p.sku||'')+(p._original&&p._changed?' · original price ৳'+p._original.price:'');
+ const isNew=!p;$('#ptitle').textContent=isNew?'New product':p.name;$('#psub').textContent=isNew?'New products appear on the site. They have no own column in the order sheet; they go in Note.':(p.sku||'')+(p._original&&p._changed?' · original price ৳'+p._original.price:'');
  $('#pn').value=p?p.name:'';$('#pb').value=p?p.bangla||'':'';$('#pp').value=p?p.price:'';$('#pdesc').value=p?p.description||'':'';$('#pbadge').value=p?p.badge||'':'';
  $('#tpre').checked=!!(p&&p.preorder);$('#tcoming').checked=!!(p&&p.coming);$('#thide').checked=!!(p&&p.hidden);
  $('#pimg').src=p?imgSrc(p.image):'bk-agro-favicon-512.png';$('#punit').textContent=p?'per '+p.unit:'';
