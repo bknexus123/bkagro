@@ -67,3 +67,52 @@
   };
   paint();
 })();
+
+/* Add to Cart buttons stay orange ("✓ Added to Cart") while that item is in the cart.
+   They turn back to normal when the item is set to 0 or the order is placed (cart emptied). */
+(function () {
+  function baseKey(k) { return String(k).split('#')[0]; }
+  function inCart() {
+    var c = {};
+    try { c = (typeof cart !== 'undefined' && cart) || JSON.parse(localStorage.getItem('bk_cart') || '{}'); } catch (e) {}
+    var set = {};
+    Object.keys(c).forEach(function (k) { if ((Number(c[k]) || 0) > 0) set[baseKey(k)] = true; });
+    return set;
+  }
+  function keyOf(btn) {
+    if (btn.id === 'detailAdd') {
+      try { return new URLSearchParams(location.search).get('id') || ''; } catch (e) { return ''; }
+    }
+    var m = /add\('([^']+)'/.exec(btn.getAttribute('onclick') || '');
+    return m ? m[1] : '';
+  }
+  function setState(btn, on) {
+    if (btn.dataset.bkOrig === undefined) btn.dataset.bkOrig = btn.textContent;
+    var want = on ? '✓ Added to Cart' : btn.dataset.bkOrig;
+    if (btn.textContent !== want) btn.textContent = want;
+    if (btn.classList.contains('added-flash') !== on) btn.classList.toggle('added-flash', on);
+  }
+  function sync() {
+    var set = inCart();
+    var btns = document.querySelectorAll('button[onclick^="add("], #detailAdd');
+    for (var i = 0; i < btns.length; i++) {
+      var k = keyOf(btns[i]);
+      if (!k) continue;
+      var on = btns[i].id === 'detailAdd'
+        ? Object.keys(set).some(function (x) { return x === k || x === k + '@pcs'; })
+        : !!set[baseKey(k)];
+      setState(btns[i], on);
+    }
+  }
+  window.bkSyncAdded = sync;
+  if (typeof updateCount === 'function') {
+    var prev = window.updateCount;
+    window.updateCount = function () { prev.apply(this, arguments); sync(); };
+  }
+  var t = null;
+  new MutationObserver(function () { clearTimeout(t); t = setTimeout(sync, 60); })
+    .observe(document.body, { childList: true, subtree: true });
+  window.addEventListener('storage', function (e) { if (e.key === 'bk_cart') sync(); });
+  window.addEventListener('pageshow', sync);
+  sync();
+})();
