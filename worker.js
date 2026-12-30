@@ -64,19 +64,20 @@ async function loadCatalog(request, env) {
 // ---------- Editable content (Dec 30, 2026) ----------
 // Admin edits live in Workers KV (binding BK_KV): product changes, new products, site texts, uploaded photos.
 // Without BK_KV the site simply uses the files in the repo, exactly as before.
-const KV_PRODUCTS = "catalog:overrides", KV_CONTENT = "site:content";
-let memo = { at: 0, products: null, content: null };
+const KV_PRODUCTS = "catalog:overrides", KV_CONTENT = "site:content", KV_PAGES = "site:pages";
+let memo = { at: 0, products: null, content: null, pages: null };
 async function kvJson(env, key, fallback) {
   if (!env.BK_KV) return fallback;
   try { const v = await env.BK_KV.get(key, "json"); return v == null ? fallback : v; } catch (e) { console.error("KV read failed", key, e && e.message); return fallback; }
 }
-function bustMemo() { memo = { at: 0, products: null, content: null }; }
+function bustMemo() { memo = { at: 0, products: null, content: null, pages: null }; }
 async function baseProducts(request, env) {
   const res = await env.ASSETS.fetch(new Request(new URL("/assets/products.js", request.url)));
   const text = await res.text();
   return JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
 }
 const EDITABLE = ["name", "bangla", "price", "description", "detailIntro", "image", "badge", "preorder", "coming", "hidden", "note"];
+const PHOTO_RX = /^(\.\.\/media\/[a-z0-9-]+\.(webp|jpg|jpeg|png)|[a-z0-9._-]+\.(webp|jpg|jpeg|png))$/;
 async function mergedProducts(request, env, { includeHidden = false } = {}) {
   const base = await baseProducts(request, env);
   if (!memo.products || Date.now() - memo.at > 20000) { memo.products = await kvJson(env, KV_PRODUCTS, {}); memo.at = Date.now(); }
@@ -86,11 +87,16 @@ async function mergedProducts(request, env, { includeHidden = false } = {}) {
     if (!o) return p;
     const q = { ...p };
     for (const k of EDITABLE) if (o[k] !== undefined) q[k] = o[k];
-    if (o.image && o.image !== p.image) q.gallery = [o.image, ...(p.gallery || []).filter(g => g !== p.image)];
+    if (Array.isArray(o.gallery) && o.gallery.length) { q.gallery = o.gallery.slice(); q.image = o.gallery[0]; }
+    else if (o.image && o.image !== p.image) q.gallery = [o.image, ...(p.gallery || []).filter(g => g !== p.image)];
     return q;
   });
   for (const n of ov._new || []) list.push(n);
   return includeHidden ? list : list.filter(p => !p.hidden);
+}
+async function sitePages(env) {
+  if (!memo.pages || Date.now() - memo.at > 20000) memo.pages = await kvJson(env, KV_PAGES, {});
+  return memo.pages || {};
 }
 async function siteContent(env) {
   if (!memo.content || Date.now() - memo.at > 20000) memo.content = await kvJson(env, KV_CONTENT, {});
@@ -104,9 +110,11 @@ async function serveProductsJs(request, env) {
 // site.js + admin-edited texts (notice bar, phone/WhatsApp, homepage slides, trust items).
 async function serveSiteJs(request, env) {
   const base = await (await env.ASSETS.fetch(new Request(new URL("/assets/site.js", request.url)))).text();
-  const c = await siteContent(env);
-  if (!c || !Object.keys(c).length) return new Response(base, { headers: jsHeaders });
-  return new Response(base + "\nwindow.SITE_CONTENT=" + JSON.stringify(c) + ";\n(" + applyContent.toString() + ")();\n", { headers: jsHeaders });
+  const c = await siteContent(env), pg = await sitePages(env);
+  let out = base;
+  if (pg && Object.keys(pg).length) out += "\nwindow.SITE_PAGES=" + JSON.stringify(pg) + ";\n(" + applyPages.toString() + ")();\n";
+  if (c && Object.keys(c).length) out += "\nwindow.SITE_CONTENT=" + JSON.stringify(c) + ";\n(" + applyContent.toString() + ")();\n";
+  return new Response(out, { headers: jsHeaders });
 }
 // Runs in the visitor's browser.
 function applyContent() {
@@ -138,6 +146,42 @@ function applyContent() {
       document.querySelectorAll('a[href^="tel:"]').forEach(function (a) { if (C.phone && /^tel:(\+?88)?01342117777$/.test(a.getAttribute("href"))) a.href = "tel:" + C.phone; });
     }
   });
+}
+// Runs in the visitor's browser, as soon as site.js loads (before the other page scripts).
+// Page texts and photos changed in the admin "Pages" tab. Elements are found by type and position;
+// the admin page counts them the same way (same list, same skipped areas).
+function applyPages() {
+  var name = location.pathname.replace(/^\//, "").replace(/\/$/, "").replace(/\.html$/, "") || "index";
+  var P = (window.SITE_PAGES || {})[name];
+  if (!P) return;
+  var SKIP = "#header,#footer,.bk-slider,.animal-gallery,script,noscript,template";
+  function esc(v) { return String(v).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function run() {
+    var n = {}, els = document.body.querySelectorAll("h1,h2,h3,h4,p,li,img,a");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      if (el.closest(SKIP)) continue;
+      var t = el.tagName.toLowerCase(), k = t + ":" + (n[t] || 0);
+      n[t] = (n[t] || 0) + 1;
+      if (t === "img") {
+        var im = P.imgs && P.imgs[k];
+        if (im && im.src) { el.removeAttribute("srcset"); el.src = im.src; if (im.alt) el.alt = im.alt; }
+      } else {
+        var tx = P.items && P.items[k];
+        if (tx && typeof tx.text === "string") el.innerHTML = esc(tx.text).replace(/\n/g, "<br>");
+      }
+    }
+    var G = P.gals || {};
+    Object.keys(G).forEach(function (key) {
+      var sel = key.split("#")[0], idx = +key.split("#")[1], box = document.querySelectorAll(sel)[idx], list = G[key];
+      if (!box || !Array.isArray(list) || !list.length) return;
+      box.innerHTML = list.map(function (it) {
+        if (sel === ".animal-gallery") return '<figure><img alt="' + esc(it.alt || "") + '" src="' + esc(it.src) + '"/><figcaption><strong>' + esc(it.title || "") + "</strong><span>" + esc(it.text || "") + "</span></figcaption></figure>";
+        return '<div class="bk-slide"><img src="' + esc(it.src) + '" alt="' + esc(it.alt || "") + '" loading="lazy"></div>';
+      }).join("");
+    });
+  }
+  if (document.body) run(); else document.addEventListener("DOMContentLoaded", run);
 }
 // Photos uploaded in the admin panel, served from KV at /media/<name>.
 async function serveMedia(path, env) {
@@ -375,6 +419,7 @@ async function handleAdmin(request, env, path) {
   if (path === "/api/admin/product") return adminSaveProduct(request, env, admin);
   if (path === "/api/admin/upload") return adminUpload(request, env);
   if (path === "/api/admin/content") return adminContent(request, env, admin);
+  if (path === "/api/admin/pages") return adminPages(request, env, admin);
   return json({ ok: false, error: "Not found." }, 404);
 }
 
@@ -407,7 +452,12 @@ async function adminSaveProduct(request, env, admin) {
   if (f.detailIntro !== undefined) clean.detailIntro = clip(f.detailIntro, 600);
   if (f.badge !== undefined) clean.badge = clip(f.badge, 80);
   if (f.note !== undefined) clean.note = clip(f.note, 300);
-  if (f.image !== undefined) { const im = clip(f.image, 200); if (im && !/^(\.\.\/media\/[a-z0-9-]+\.(webp|jpg|jpeg|png)|[a-z0-9._-]+\.(webp|jpg|jpeg|png))$/.test(im)) return json({ ok: false, error: "Invalid photo." }, 400); if (im) clean.image = im; }
+  if (f.image !== undefined) { const im = clip(f.image, 200); if (im && !PHOTO_RX.test(im)) return json({ ok: false, error: "Invalid photo." }, 400); if (im) clean.image = im; }
+  if (f.gallery !== undefined) {   // several photos: the first one is the main photo
+    const g = (Array.isArray(f.gallery) ? f.gallery : []).map(x => clip(x, 200)).filter(Boolean).slice(0, 12);
+    if (!g.length || g.some(x => !PHOTO_RX.test(x))) return json({ ok: false, error: "Invalid photo list." }, 400);
+    clean.gallery = g; clean.image = g[0];
+  }
   if (f.price !== undefined) { const pr = Number(f.price); if (!Number.isFinite(pr) || pr < 0 || pr > 1000000) return json({ ok: false, error: "Enter a valid price." }, 400); clean.price = Math.round(pr * 100) / 100; }
   for (const k of ["preorder", "coming", "hidden"]) if (f[k] !== undefined) clean[k] = !!f[k];
   if (clean.name === "") return json({ ok: false, error: "Name cannot be empty." }, 400);
@@ -423,12 +473,12 @@ async function adminSaveProduct(request, env, admin) {
     while (base.some(p => p.id === id) || ov._new.some(p => p.id === id)) id += "-2";
     const all = [...base, ...ov._new];
     const sku = "BKAGRO-" + String(Math.max(0, ...all.map(p => Number(String(p.sku || "").replace(/\D/g, "")) || 0)) + 1).padStart(4, "0");
-    const p = { id, name: clean.name, bangla: clean.bangla || "", category, sub: category, image: clean.image || "bk-agro-favicon-512.png", description: clean.description || "", unit, eggs: unit === "box" ? 12 : 0, coming: !!clean.coming, price: clean.price, note: "", badge: clean.badge || "", gallery: [clean.image || "bk-agro-favicon-512.png"], detailIntro: clean.detailIntro || "", sku, preorder: !!clean.preorder, hidden: !!clean.hidden, addedBy: admin.label };
+    const p = { id, name: clean.name, bangla: clean.bangla || "", category, sub: category, image: clean.image || "bk-agro-favicon-512.png", description: clean.description || "", unit, eggs: unit === "box" ? 12 : 0, coming: !!clean.coming, price: clean.price, note: "", badge: clean.badge || "", gallery: clean.gallery || [clean.image || "bk-agro-favicon-512.png"], detailIntro: clean.detailIntro || "", sku, preorder: !!clean.preorder, hidden: !!clean.hidden, addedBy: admin.label };
     if (unit === "500 g") p.grams = 500;
     ov._new.push(p);
     d.id = id;
   } else if (ov._new.some(p => p.id === d.id)) {
-    ov._new = ov._new.map(p => p.id === d.id ? { ...p, ...clean, gallery: clean.image ? [clean.image] : p.gallery } : p);
+    ov._new = ov._new.map(p => p.id === d.id ? { ...p, ...clean, gallery: clean.gallery || (clean.image ? [clean.image] : p.gallery) } : p);
   } else if (isBase) {
     ov[d.id] = { ...(ov[d.id] || {}), ...clean, _by: admin.label, _at: new Date().toISOString() };
   } else return json({ ok: false, error: "Product not found." }, 404);
@@ -467,6 +517,31 @@ async function adminContent(request, env, admin) {
     _by: admin.label, _at: new Date().toISOString()
   };
   await env.BK_KV.put(KV_CONTENT, JSON.stringify(out));
+  bustMemo();
+  return json({ ok: true });
+}
+
+// Page texts & photos (admin "Pages" tab). GET: all saved page edits. POST {name, data} saves one page; data null = undo all.
+const EDIT_PAGES = ["index", "about", "how-to-order", "contact", "quality", "live-cattle", "groceries", "products", "terms", "privacy-policy", "return-policy", "cookie-policy", "legal-notice"];
+async function adminPages(request, env, admin) {
+  if (request.method !== "POST") return json({ ok: true, editing: !!env.BK_KV, pages: await kvJson(env, KV_PAGES, {}) });
+  const stop = needKV(env); if (stop) return stop;
+  const d = await readBody(request);
+  if (!EDIT_PAGES.includes(d.name)) return json({ ok: false, error: "Unknown page." }, 400);
+  const all = await kvJson(env, KV_PAGES, {});
+  const media = v => { const s = clip(v, 200); return /^\/media\/[a-z0-9]+\.(webp|jpg|jpeg|png)$|^images\/[a-z0-9._-]+\.(webp|jpg|jpeg|png)$/.test(s) ? s : ""; };
+  const src = d.data || {}, out = { items: {}, imgs: {}, gals: {} };
+  for (const [k, v] of Object.entries(src.items || {}).slice(0, 400)) if (/^(h1|h2|h3|h4|p|li|a):\d{1,4}$/.test(k) && v && typeof v.text === "string") out.items[k] = { text: clip(v.text, 4000) };
+  for (const [k, v] of Object.entries(src.imgs || {}).slice(0, 200)) { const s = media(v && v.src); if (/^img:\d{1,4}$/.test(k) && s) out.imgs[k] = { src: s, alt: clip(v.alt, 200) }; }
+  for (const [k, v] of Object.entries(src.gals || {}).slice(0, 20)) {
+    if (!/^(\.bk-slides|\.animal-gallery)#\d{1,2}$/.test(k) || !Array.isArray(v)) continue;
+    const list = v.slice(0, 60).map(it => ({ src: media(it && it.src), alt: clip(it && it.alt, 200), title: clip(it && it.title, 120), text: clip(it && it.text, 300) })).filter(it => it.src);
+    if (list.length) out.gals[k] = list;
+  }
+  const empty = !Object.keys(out.items).length && !Object.keys(out.imgs).length && !Object.keys(out.gals).length;
+  if (d.data === null || empty) delete all[d.name];
+  else all[d.name] = { ...out, _by: admin.label, _at: new Date().toISOString() };
+  await env.BK_KV.put(KV_PAGES, JSON.stringify(all));
   bustMemo();
   return json({ ok: true });
 }

@@ -43,12 +43,33 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
 .prow .nm{font-weight:800}.prow .sub{font-size:12px;color:#5d6f62}.prow .pr{font-weight:900;white-space:nowrap}
 .tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:middle}
 .tag.h{background:#fdecea;color:#8a1f12}.tag.c{background:#fff4e6;color:#9a4a07}.tag.n{background:#e4f4e8;color:#14532d}.tag.p{background:#fbf3dc;color:#7a5d10}
-.pedit{display:grid;grid-template-columns:200px 1fr;gap:18px}.pedit .ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #e3e9de;background:#f2f4ef}
+.pedit{display:grid;grid-template-columns:270px minmax(0,1fr);gap:18px;align-items:start}.pedit .ph img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;border:1px solid #e3e9de;background:#f2f4ef}
 .toggles{display:flex;gap:18px;flex-wrap:wrap;margin:12px 0}.toggles label{display:flex;gap:7px;align-items:center;font-weight:700;margin:0}.toggles input{width:auto}
 .row-btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .slide-ed{display:grid;grid-template-columns:150px 1fr;gap:14px;padding:12px;border:1px solid #e3e9de;border-radius:12px;margin-bottom:10px}
 .slide-ed img{width:150px;height:100px;object-fit:cover;border-radius:9px;background:#f2f4ef}
-@media(max-width:700px){.pedit,.slide-ed{grid-template-columns:1fr}.prow{grid-template-columns:48px 1fr auto}.prow .st{display:none}
+.pgal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px}
+.pgal .g{border:2px solid #e3e9de;border-radius:9px;padding:3px;background:#fff}.pgal .g.main{border-color:#e8731c}
+.pgal img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;display:block}
+.pgal .ctl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:2px;margin-top:3px}
+.pgal .ctl button,.gl .ctl button{border:0;background:#e8efe3;border-radius:6px;cursor:pointer;padding:3px 7px;font-size:12px;font-weight:800;color:#173c2a}
+.pgal .ctl button.del,.gl .ctl button.del{color:#b23b2b}
+.pgal .mk{font-size:10px;font-weight:800;color:#e8731c;text-align:center}
+.pe{background:#fff;border:1px solid #e3e9de;border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.pe.changed{border-color:#e8731c;box-shadow:0 0 0 2px #e8731c22}
+.pe-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.pe-h .lab{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#5d6f62}
+.pe-h .lab.t-h{color:#173c2a}.pe .undo{border:0;background:none;color:#2f6b3f;font-weight:700;cursor:pointer;font:inherit;font-size:13px;text-decoration:underline}
+.pe textarea.big{font-size:17px;font-weight:800}
+.pe.img .row{display:grid;grid-template-columns:170px 1fr;gap:12px;align-items:start}
+.pe.img img.pv{width:170px;height:115px;object-fit:cover;border-radius:9px;background:#f2f4ef}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.gl .it{border:1px solid #e3e9de;border-radius:9px;padding:5px;background:#fafcf8}
+.gl img{width:100%;height:100px;object-fit:cover;border-radius:6px;display:block}
+.gl input{padding:6px 7px;font-size:12px;margin-top:4px}
+.gl .ctl{display:flex;justify-content:space-between;margin-top:4px}
+.sticky-save{position:sticky;bottom:0;z-index:4}
+@media(max-width:700px){.pedit,.slide-ed{grid-template-columns:1fr}.pe.img .row{grid-template-columns:1fr}.prow{grid-template-columns:48px 1fr auto}.prow .st{display:none}
 .grid{grid-template-columns:1fr}
  #items thead{display:none}#items tr{display:grid;grid-template-columns:1fr 1fr;gap:6px;border:1px solid #e3e9de;border-radius:10px;padding:8px;margin-bottom:10px}
  #items td{padding:0}#items td.prod{grid-column:1/-1}#items td.amt{padding-top:8px;text-align:left}}
@@ -74,6 +95,7 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
     <button class="tab on" type="button" data-tab="orderForm">📞 Phone order</button>
     <button class="tab" type="button" data-tab="productsTab">🏷️ Products &amp; prices</button>
     <button class="tab" type="button" data-tab="contentTab">🖼️ Site text &amp; photos</button>
+    <button class="tab" type="button" data-tab="pagesTab">📝 Pages</button>
   </div>
 
   <form id="orderForm" class="card" autocomplete="off">
@@ -119,7 +141,7 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
       <button type="button" class="btn light" id="pback" style="margin-bottom:12px">← All products</button>
       <h1 id="ptitle">Edit product</h1><p class="muted" id="psub"></p>
       <div class="pedit" style="margin-top:12px">
-        <div class="ph"><img id="pimg" alt=""><label class="btn light" style="width:100%;margin-top:8px;cursor:pointer">📷 Change photo<input type="file" id="pfile" accept="image/*" hidden></label><div class="hint" id="pimgHint">Photos are resized automatically.</div></div>
+        <div class="ph"><img id="pimg" alt=""><div class="pgal" id="pgal"></div><label class="btn light" style="width:100%;margin-top:8px;cursor:pointer">📷 Add photos<input type="file" id="pfile" accept="image/*" multiple hidden></label><div class="hint" id="pimgHint">You can pick several photos at once. The first photo is the main photo.</div></div>
         <div class="grid">
           <div><label for="pn">Name (English) *</label><input id="pn" required maxlength="120"></div>
           <div><label for="pb">Name (Bangla)</label><input id="pb" maxlength="120"></div>
@@ -154,6 +176,17 @@ td.amt{font-weight:800;white-space:nowrap;padding-top:16px;text-align:right}
       <button class="btn orange" type="submit" style="width:100%;margin-top:18px;padding:14px">Save site text &amp; photos</button>
       <div id="cmsg"></div>
     </form>
+  </div>
+  <div id="pagesTab" class="hidden">
+    <div class="card">
+      <h1>Pages</h1><p class="muted">Change any text or photo on a website page. Orange boxes are changed. Press "Save this page" at the bottom. The website shows it within 1 minute.</p>
+      <div id="kvWarn3"></div>
+      <div class="grid" style="margin-top:12px"><div><label for="pgSel">Page</label><select id="pgSel"></select></div>
+        <div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap"><a class="btn light" id="pgView" target="_blank" rel="noopener">👁 View page</a><button class="btn light" type="button" id="pgResetAll">Undo all changes on this page</button></div></div>
+      <div id="pgNote"></div>
+    </div>
+    <div id="pgList">Loading…</div>
+    <div class="card sticky-save"><button class="btn orange" type="button" id="pgSave" style="width:100%;padding:14px">Save this page</button><div id="pgMsg"></div></div>
   </div>
 </section>
 </main>
@@ -217,8 +250,8 @@ $('#orderForm').addEventListener('submit',async e=>{e.preventDefault();const msg
 
 // ---- tabs ----
 document.querySelectorAll('.tab[data-tab]').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab[data-tab]').forEach(x=>x.classList.toggle('on',x===t));
- ['orderForm','productsTab','contentTab'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==t.dataset.tab));
- if(t.dataset.tab==='productsTab')loadProducts();if(t.dataset.tab==='contentTab')loadContent();});
+ ['orderForm','productsTab','contentTab','pagesTab'].forEach(id=>document.getElementById(id).classList.toggle('hidden',id!==t.dataset.tab));
+ if(t.dataset.tab==='productsTab')loadProducts();if(t.dataset.tab==='contentTab')loadContent();if(t.dataset.tab==='pagesTab')loadPages();});
 const get=path=>fetch('/api/admin/'+path,{credentials:'same-origin'}).then(async r=>{let d={};try{d=await r.json()}catch(e){}d.status=r.status;if(r.status===401)showLogin('Your sign-in expired. Please sign in again.');return d});
 const esc=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const imgSrc=im=>!im?'':(/^\.\.\/media\//.test(im)?im.slice(2):'images/'+im);
@@ -229,7 +262,15 @@ function shrink(file){return new Promise((ok,bad)=>{const im=new Image();im.onlo
 async function upload(file){const blob=await shrink(file);const r=await fetch('/api/admin/upload',{method:'POST',credentials:'same-origin',headers:{'Content-Type':blob.type||'image/webp'},body:blob});const d=await r.json().catch(()=>({}));if(!d.ok)throw new Error(d.error||'Upload failed');return d;}
 
 // ---- products ----
-let CAT=[],cur=null,newImg='';
+let CAT=[],cur=null,newImg='',GAL=[],galOrig='[]';
+function renderGal(){$('#pimg').src=GAL[0]?imgSrc(GAL[0]):'bk-agro-favicon-512.png';
+ $('#pgal').innerHTML=GAL.length>1||GAL.length&&JSON.stringify(GAL)!==galOrig?GAL.map((g,i)=>'<div class="g'+(i?'':' main')+'"><img src="'+esc(imgSrc(g))+'" alt=""><div class="mk">'+(i?'&nbsp;':'★ MAIN PHOTO')+'</div><div class="ctl"><button type="button" data-a="l" data-i="'+i+'" title="Move left">◀</button>'+(i?'<button type="button" data-a="m" data-i="'+i+'" title="Make main photo">★</button>':'')+'<button type="button" data-a="r" data-i="'+i+'" title="Move right">▶</button><button type="button" class="del" data-a="x" data-i="'+i+'" title="Remove">✕</button></div></div>').join(''):'';
+ $('#pgal').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,a=b.dataset.a;
+  if(a==='x'){if(GAL.length<2){alert('A product needs at least one photo.');return;}GAL.splice(i,1);}
+  else if(a==='l'&&i>0)[GAL[i-1],GAL[i]]=[GAL[i],GAL[i-1]];
+  else if(a==='r'&&i<GAL.length-1)[GAL[i+1],GAL[i]]=[GAL[i],GAL[i+1]];
+  else if(a==='m'){const g=GAL.splice(i,1)[0];GAL.unshift(g);}
+  renderGal();$('#pimgHint').textContent=JSON.stringify(GAL)!==galOrig?'Photos changed. Press Save.':'You can pick several photos at once. The first photo is the main photo.';});}
 async function loadProducts(){const d=await get('catalog');if(!d.ok)return;CAT=d.products;$('#kvWarn').innerHTML=d.editing?'':kvNote;
  $('#plist').innerHTML=CAT.map(p=>'<div class="prow" data-id="'+esc(p.id)+'"><img src="'+esc(imgSrc(p.image))+'" alt=""><div><div class="nm">'+esc(p.name)+(p._new?'<span class="tag n">NEW</span>':'')+(p.hidden?'<span class="tag h">HIDDEN</span>':'')+(p.coming?'<span class="tag c">COMING SOON</span>':'')+(p.preorder?'<span class="tag p">PRE-ORDER</span>':'')+'</div><div class="sub">'+esc(p.bangla||'')+' · '+esc(p.category||'')+(p._changed?' · <b>edited</b>':'')+'</div></div><div class="pr">৳ '+esc(p.price)+' <span class="sub">/ '+esc(p.unit)+'</span></div><div class="st sub">Edit →</div></div>').join('');
  document.querySelectorAll('.prow').forEach(r=>r.onclick=()=>openProduct(CAT.find(p=>p.id===r.dataset.id)));}
@@ -237,16 +278,19 @@ function openProduct(p){cur=p;newImg='';$('#pmsg').innerHTML='';$('#plistCard').
  const isNew=!p;$('#ptitle').textContent=isNew?'New product':p.name;$('#psub').textContent=isNew?'New products appear on the site. They have no own column in the order sheet; they go in Note.':(p.sku||'')+(p._original&&p._changed?' · original price ৳'+p._original.price:'');
  $('#pn').value=p?p.name:'';$('#pb').value=p?p.bangla||'':'';$('#pp').value=p?p.price:'';$('#pdesc').value=p?p.description||'':'';$('#pbadge').value=p?p.badge||'':'';
  $('#tpre').checked=!!(p&&p.preorder);$('#tcoming').checked=!!(p&&p.coming);$('#thide').checked=!!(p&&p.hidden);
- $('#pimg').src=p?imgSrc(p.image):'bk-agro-favicon-512.png';$('#punit').textContent=p?'per '+p.unit:'';
+ GAL=p?[...new Set([p.image,...(p.gallery||[])].filter(Boolean))]:[];galOrig=JSON.stringify(GAL);renderGal();$('#pimgHint').textContent='You can pick several photos at once. The first photo is the main photo.';$('#punit').textContent=p?'per '+p.unit:'';
  $('#pnewOnly').classList.toggle('hidden',!isNew);$('#preset').classList.toggle('hidden',isNew||!p._changed||p._new);$('#pdel').classList.toggle('hidden',!(p&&p._new));window.scrollTo({top:0});}
 $('#pback').onclick=()=>{$('#pform').classList.add('hidden');$('#plistCard').classList.remove('hidden');};
 $('#newProd').onclick=()=>openProduct(null);
-$('#pfile').onchange=async e=>{const f=e.target.files[0];if(!f)return;$('#pimgHint').textContent='Uploading…';try{const u=await upload(f);newImg=u.path;$('#pimg').src=u.url;$('#pimgHint').textContent='✓ New photo ready. Press Save.';}catch(err){$('#pimgHint').textContent=err.message;}e.target.value='';};
+$('#pfile').onchange=async e=>{const fs=[...e.target.files];if(!fs.length)return;let n=0;
+ for(const f of fs){if(GAL.length>=12){alert('Up to 12 photos per product.');break;}$('#pimgHint').textContent='Uploading '+(++n)+' of '+fs.length+'…';
+  try{const u=await upload(f);GAL.push(u.path);renderGal();}catch(err){alert(err.message);}}
+ $('#pimgHint').textContent='✓ Photos ready. Press Save.';e.target.value='';};
 async function saveP(body){const d=await api('product',body);if(d.status===401){showLogin('Your sign-in expired. Please sign in again.');return null;}return d;}
-$('#pform').addEventListener('submit',async e=>{e.preventDefault();const f={name:$('#pn').value,bangla:$('#pb').value,price:$('#pp').value,description:$('#pdesc').value,badge:$('#pbadge').value,preorder:$('#tpre').checked,coming:$('#tcoming').checked,hidden:$('#thide').checked};if(newImg)f.image=newImg;
+$('#pform').addEventListener('submit',async e=>{e.preventDefault();const f={name:$('#pn').value,bangla:$('#pb').value,price:$('#pp').value,description:$('#pdesc').value,badge:$('#pbadge').value,preorder:$('#tpre').checked,coming:$('#tcoming').checked,hidden:$('#thide').checked};if(GAL.length&&JSON.stringify(GAL)!==galOrig)f.gallery=GAL;
  const body=cur?{id:cur.id,fields:f}:{action:'create',category:$('#pcat').value,unit:$('#pu').value,fields:f};
  const b=$('#psave');b.disabled=true;const d=await saveP(body);b.disabled=false;if(!d)return;
- if(d.ok){$('#pmsg').innerHTML='<div class="msg ok">✓ Saved. The website shows it within a minute.</div>';await loadProducts();cur=CAT.find(p=>p.id===d.id)||cur;newImg='';$('#preset').classList.toggle('hidden',!(cur&&cur._changed&&!cur._new));$('#pdel').classList.toggle('hidden',!(cur&&cur._new));}
+ if(d.ok){$('#pmsg').innerHTML='<div class="msg ok">✓ Saved. The website shows it within a minute.</div>';await loadProducts();cur=CAT.find(p=>p.id===d.id)||cur;newImg='';galOrig=JSON.stringify(GAL);renderGal();$('#preset').classList.toggle('hidden',!(cur&&cur._changed&&!cur._new));$('#pdel').classList.toggle('hidden',!(cur&&cur._new));}
  else $('#pmsg').innerHTML='<div class="msg err">'+esc(d.error||'Could not save.')+'</div>';});
 $('#preset').onclick=async()=>{if(!cur||!confirm('Undo all changes to "'+cur.name+'" and go back to the original?'))return;const d=await saveP({id:cur.id,action:'reset'});if(d&&d.ok){await loadProducts();openProduct(CAT.find(p=>p.id===cur.id));$('#pmsg').innerHTML='<div class="msg ok">✓ Back to the original.</div>';}};
 $('#pdel').onclick=async()=>{if(!cur||!confirm('Delete "'+cur.name+'" from the website?'))return;const d=await saveP({id:cur.id,action:'delete'});if(d&&d.ok){await loadProducts();$('#pback').click();}};
@@ -270,6 +314,66 @@ $('#cform').addEventListener('submit',async e=>{e.preventDefault();
  if(content.notice.on&&!content.notice.text.trim()){$('#cmsg').innerHTML='<div class="msg err">Write the notice text, or untick the notice bar.</div>';return;}
  const d=await api('content',{content});if(d.status===401){showLogin('Your sign-in expired. Please sign in again.');return;}
  $('#cmsg').innerHTML=d.ok?'<div class="msg ok">✓ Saved. The website shows it within a minute.</div>':'<div class="msg err">'+esc(d.error||'Could not save.')+'</div>';});
+
+// ---- pages: any text or photo on a page ----
+// Elements are found by type and position, counted exactly like the website does (applyPages in worker.js).
+const PAGES=[['about','Our Farm'],['index','Home'],['how-to-order','How to Order'],['contact','Contact'],['quality','Quality'],['live-cattle','Live Cattle'],['groceries','Groceries'],['products','All Products'],['terms','Terms'],['privacy-policy','Privacy Policy'],['return-policy','Return Policy'],['cookie-policy','Cookie Policy'],['legal-notice','Legal Notice']];
+const PG_SKIP='#header,#footer,.bk-slider,.animal-gallery,script,noscript,template';
+const PG_BLOCK='img,a,div,ul,ol,figure,button,svg,input,select,textarea,picture,h1,h2,h3,h4,p,li,table,section,form,iframe,video';
+const PG_LAB={h1:'Main title',h2:'Section title',h3:'Small title',h4:'Small title',p:'Text',li:'List item',a:'Button / link text'};
+const GAL_SEL=['.bk-slides','.animal-gallery'];
+let PG={},pgName='',pgItems=[];
+$('#pgSel').innerHTML=PAGES.map(p=>'<option value="'+p[0]+'">'+p[1]+'</option>').join('');
+$('#pgSel').onchange=()=>openPage($('#pgSel').value);
+async function loadPages(){const d=await get('pages');if(!d.ok)return;PG=d.pages||{};$('#kvWarn3').innerHTML=d.editing?'':kvNote;openPage(pgName||$('#pgSel').value);}
+const norm=t=>String(t||'').replace(/\s+/g,' ').trim();
+async function openPage(name){pgName=name;$('#pgSel').value=name;$('#pgMsg').innerHTML='';$('#pgView').href='/'+(name==='index'?'':name);$('#pgList').innerHTML='<div class="card">Loading…</div>';
+ const html=await fetch('/'+name+'.html',{cache:'no-store'}).then(r=>r.text());
+ const doc=new DOMParser().parseFromString(html,'text/html');const ov=PG[name]||{};const OI=ov.items||{},OM=ov.imgs||{},OG=ov.gals||{};
+ pgItems=[];const n={},gn={};let hero=false;
+ doc.body.querySelectorAll('h1,h2,h3,h4,p,li,img,a,'+GAL_SEL.join(',')).forEach(el=>{
+  const gs=GAL_SEL.find(s=>el.matches(s));
+  if(gs){const key=gs+'#'+(gn[gs]||0);gn[gs]=(gn[gs]||0)+1;
+   const orig=[...el.children].map(ch=>{const im=ch.querySelector('img');return{src:im?im.getAttribute('src'):'',alt:im?im.getAttribute('alt')||'':'',title:norm((ch.querySelector('figcaption strong')||{}).textContent),text:norm((ch.querySelector('figcaption span')||{}).textContent)};}).filter(x=>x.src);
+   pgItems.push({kind:'gal',key,sel:gs,orig,cur:JSON.parse(JSON.stringify(OG[key]||orig))});return;}
+  if(el.closest(PG_SKIP))return;
+  const t=el.tagName.toLowerCase(),k=t+':'+(n[t]||0);n[t]=(n[t]||0)+1;
+  if(el.closest('.hero')){hero=true;return;}
+  if(t==='img'){const o=el.getAttribute('src')||'';pgItems.push({kind:'img',k,orig:o,origAlt:el.getAttribute('alt')||'',cur:(OM[k]&&OM[k].src)||o,alt:OM[k]?OM[k].alt:(el.getAttribute('alt')||'')});return;}
+  if(el.querySelector(PG_BLOCK))return;
+  const text=norm(el.textContent);if(!text)return;
+  if(t==='a'&&!/btn|button|cta/.test(el.className))return;
+  pgItems.push({kind:'text',k,t,orig:text,cur:OI[k]?OI[k].text:text,rich:!!el.querySelector('strong,b,em,i,span,small,br,mark')});});
+ $('#pgNote').innerHTML=hero?'<div class="hint" style="margin-top:10px">The big homepage slides are changed in the "Site text &amp; photos" tab.</div>':'';
+ renderPage();}
+function pgChanged(it){if(it.kind==='text')return norm(it.cur)!==it.orig;if(it.kind==='img')return it.cur!==it.orig||it.alt!==it.origAlt;return JSON.stringify(it.cur)!==JSON.stringify(it.orig);}
+function renderPage(){
+ if(!pgItems.length){$('#pgList').innerHTML='<div class="card">Nothing to edit on this page.</div>';return;}
+ $('#pgList').innerHTML=pgItems.map((it,i)=>{const ch=pgChanged(it)?' changed':'';const undo=ch?'<button type="button" class="undo" data-u="'+i+'">↺ Original</button>':'';
+  if(it.kind==='text'){const big=/^h[1-4]$/.test(it.t);const rows=Math.min(10,Math.max(big?1:2,Math.ceil(it.cur.length/80)));
+   return '<div class="pe'+ch+'"><div class="pe-h"><span class="lab'+(big?' t-h':'')+'">'+PG_LAB[it.t]+'</span>'+undo+'</div><textarea data-i="'+i+'" rows="'+rows+'" class="'+(big?'big':'')+'">'+esc(it.cur)+'</textarea>'+(it.rich?'<div class="hint">Bold or coloured words in this text become plain after a change.</div>':'')+'</div>';}
+  if(it.kind==='img')return '<div class="pe img'+ch+'"><div class="pe-h"><span class="lab">Photo</span>'+undo+'</div><div class="row"><img class="pv" src="'+esc(it.cur)+'" alt=""><div><label class="btn light" style="cursor:pointer">📷 Change photo<input type="file" accept="image/*" data-img="'+i+'" hidden></label><label style="margin-top:10px">Photo description (for Google and blind visitors)</label><input data-alt="'+i+'" value="'+esc(it.alt)+'" maxlength="200"></div></div></div>';
+  const fig=it.sel==='.animal-gallery';
+  return '<div class="pe gal'+ch+'"><div class="pe-h"><span class="lab">Photo gallery · '+it.cur.length+' photos</span>'+undo+'</div><div class="gl">'+it.cur.map((g,j)=>'<div class="it"><img src="'+esc(g.src)+'" alt=""><div class="ctl"><button type="button" data-g="'+i+'" data-j="'+j+'" data-a="l" title="Move left">◀</button><button type="button" data-g="'+i+'" data-j="'+j+'" data-a="r" title="Move right">▶</button><button type="button" class="del" data-g="'+i+'" data-j="'+j+'" data-a="x" title="Remove">✕</button></div>'+(fig?'<input data-gt="'+i+'" data-j="'+j+'" placeholder="Title" value="'+esc(g.title)+'"><input data-gx="'+i+'" data-j="'+j+'" placeholder="Short text" value="'+esc(g.text)+'">':'')+'<input data-ga="'+i+'" data-j="'+j+'" placeholder="Photo description" value="'+esc(g.alt)+'"></div>').join('')+'</div><label class="btn light" style="cursor:pointer">＋ Add photos<input type="file" accept="image/*" multiple data-gadd="'+i+'" hidden></label></div>';}).join('');
+ const L=$('#pgList');
+ L.querySelectorAll('textarea[data-i]').forEach(ta=>ta.oninput=()=>{const it=pgItems[+ta.dataset.i];it.cur=ta.value;ta.closest('.pe').classList.toggle('changed',pgChanged(it));});
+ L.querySelectorAll('input[data-alt]').forEach(x=>x.oninput=()=>{pgItems[+x.dataset.alt].alt=x.value;});
+ L.querySelectorAll('input[data-ga],input[data-gt],input[data-gx]').forEach(x=>x.oninput=()=>{const it=pgItems[+(x.dataset.ga||x.dataset.gt||x.dataset.gx)],g=it.cur[+x.dataset.j];if(x.dataset.ga)g.alt=x.value;else if(x.dataset.gt)g.title=x.value;else g.text=x.value;x.closest('.pe').classList.toggle('changed',pgChanged(it));});
+ L.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>{const it=pgItems[+b.dataset.u];if(it.kind==='text')it.cur=it.orig;else if(it.kind==='img'){it.cur=it.orig;it.alt=it.origAlt;}else it.cur=JSON.parse(JSON.stringify(it.orig));renderPage();});
+ L.querySelectorAll('button[data-g]').forEach(b=>b.onclick=()=>{const it=pgItems[+b.dataset.g],j=+b.dataset.j,a=b.dataset.a,c=it.cur;
+  if(a==='x'){if(c.length<2){alert('A gallery needs at least one photo.');return;}c.splice(j,1);}else if(a==='l'&&j>0)[c[j-1],c[j]]=[c[j],c[j-1]];else if(a==='r'&&j<c.length-1)[c[j+1],c[j]]=[c[j],c[j+1]];renderPage();});
+ L.querySelectorAll('input[data-img]').forEach(inp=>inp.onchange=async e=>{const f=e.target.files[0];if(!f)return;const it=pgItems[+inp.dataset.img];try{$('#pgMsg').innerHTML='<div class="msg ok">Uploading…</div>';const u=await upload(f);it.cur=u.url;$('#pgMsg').innerHTML='';renderPage();}catch(err){$('#pgMsg').innerHTML='<div class="msg err">'+esc(err.message)+'</div>';}});
+ L.querySelectorAll('input[data-gadd]').forEach(inp=>inp.onchange=async e=>{const fs=[...e.target.files];const it=pgItems[+inp.dataset.gadd];let n=0;
+  for(const f of fs){$('#pgMsg').innerHTML='<div class="msg ok">Uploading '+(++n)+' of '+fs.length+'…</div>';try{const u=await upload(f);it.cur.push({src:u.url,alt:'',title:'',text:''});}catch(err){alert(err.message);}}
+  $('#pgMsg').innerHTML='<div class="msg ok">✓ Photos added. Press "Save this page".</div>';renderPage();});}
+$('#pgSave').onclick=async()=>{const data={items:{},imgs:{},gals:{}};
+ pgItems.forEach(it=>{if(!pgChanged(it))return;if(it.kind==='text')data.items[it.k]={text:it.cur.trim()};else if(it.kind==='img')data.imgs[it.k]={src:it.cur,alt:it.alt};else data.gals[it.key]=it.cur;});
+ const any=Object.keys(data.items).length+Object.keys(data.imgs).length+Object.keys(data.gals).length;
+ const b=$('#pgSave');b.disabled=true;const d=await api('pages',{name:pgName,data:any?data:null});b.disabled=false;
+ if(d.status===401){showLogin('Your sign-in expired. Please sign in again.');return;}
+ if(d.ok){$('#pgMsg').innerHTML='<div class="msg ok">✓ Saved. The website shows it within a minute.</div>';const g=await get('pages');PG=g.pages||PG;}
+ else $('#pgMsg').innerHTML='<div class="msg err">'+esc(d.error||'Could not save.')+'</div>';};
+$('#pgResetAll').onclick=async()=>{if(!confirm('Undo all changes on this page and go back to the original texts and photos?'))return;const d=await api('pages',{name:pgName,data:null});if(d.ok){PG=(await get('pages')).pages||{};openPage(pgName);$('#pgMsg').innerHTML='<div class="msg ok">✓ Back to the original.</div>';}};
 })();
 </script>
 </body></html>
