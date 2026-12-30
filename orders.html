@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/><meta content="#667b2e" name="theme-color"/><link rel="icon" type="image/png" sizes="64x64" href="bk-agro-favicon.png"><link rel="icon" type="image/png" sizes="512x512" href="bk-agro-favicon-512.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link href="assets/styles.css" rel="stylesheet"/><title>My Orders | BK Agro</title><meta name="robots" content="noindex, follow"><link rel="canonical" href="https://bkagrobd.com/orders.html">
+<style>
+.ord-wrap{max-width:760px;margin:0 auto}
+.ord-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ord-back{color:#2f6b3f;font-weight:700;text-decoration:none}
+.ord-filters{display:flex;gap:6px;background:#f1f4ee;border-radius:12px;padding:5px;margin-bottom:16px;overflow-x:auto}
+.ord-filters button{flex:1;min-width:0;border:0;background:transparent;padding:10px 4px;border-radius:9px;font:inherit;font-weight:700;font-size:13px;color:#3d5446;cursor:pointer;white-space:nowrap}
+.ord-filters button.on{background:#fff;color:#173c2a;box-shadow:0 2px 6px #173c2a18}
+.ord-filters .n{display:inline-block;min-width:18px;padding:1px 5px;margin-left:4px;border-radius:10px;background:#dfe7d9;font-size:12px}
+.ord-filters button.on .n{background:#2f6b3f;color:#fff}
+.oc{background:#fff;border:1px solid #e3e9de;border-radius:16px;box-shadow:0 4px 18px #173c2a0d;margin-bottom:14px;overflow:hidden}
+.oc-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:16px 18px 10px;cursor:pointer}
+.oc-date{font-size:13px;color:#5d6f62;font-weight:700}
+.oc-id{font-size:17px;font-weight:800;color:#173c2a;margin-top:2px}
+.pill{font-size:12px;font-weight:800;padding:6px 10px;border-radius:20px;white-space:nowrap}
+.pill.new{background:#eef2ea;color:#3d5446}.pill.conf{background:#e3eefb;color:#1d4f8a}.pill.ofd{background:#fff0e3;color:#b4570f}
+.pill.del{background:#e4f4e8;color:#14532d}.pill.can{background:#fdecea;color:#8a1f12}
+.oc-mid{padding:0 18px 12px;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;cursor:pointer}
+.oc-items{font-size:14px;color:#3d5446;line-height:1.5}
+.oc-total{font-size:20px;font-weight:800;color:#173c2a;white-space:nowrap}
+.oc-steps{display:flex;gap:4px;padding:0 18px 14px}
+.oc-steps span{flex:1;text-align:center;font-size:11px;font-weight:700;padding:6px 2px;border-radius:7px;background:#eef2ea;color:#8a9a90}
+.oc-steps span.done{background:#2f9e5b;color:#fff}.oc-steps span.now{background:#e8731c;color:#fff}
+.oc-more{border-top:1px dashed #dfe7d9;padding:12px 18px 16px;background:#fafcf8}
+.oc-more table{width:100%;border-collapse:collapse;font-size:14px}
+.oc-more td{padding:6px 0;border-bottom:1px solid #eef2ea;vertical-align:top}
+.oc-more td:last-child{text-align:right;white-space:nowrap;padding-left:10px}
+.oc-meta{font-size:13px;color:#5d6f62;margin-top:10px;line-height:1.6}
+.oc-help{display:inline-block;margin-top:10px;color:#2f6b3f;font-weight:700;font-size:14px}
+.oc-toggle{background:none;border:0;color:#2f6b3f;font:inherit;font-weight:700;font-size:13px;cursor:pointer;padding:0 18px 14px}
+.ord-empty{background:#fff;border:1px solid #e3e9de;border-radius:16px;padding:30px;text-align:center;color:#5d6f62}
+.ord-loadmore{display:block;margin:6px auto 0}
+.hidden{display:none!important}
+</style>
+</head><body><div id="header"></div>
+<section class="pagehero"><div class="wrap"><h1>My Orders</h1><p id="lead">Your orders and their delivery status.</p></div></section>
+<section class="section"><div class="wrap ord-wrap">
+  <div class="ord-head"><a class="ord-back" href="account.html">← My Account</a><a class="ord-back" href="products.html">Shop products →</a></div>
+  <div class="ord-filters" id="filters">
+    <button type="button" class="on" data-f="all">All<span class="n" id="nAll">0</span></button>
+    <button type="button" data-f="open">Pending<span class="n" id="nOpen">0</span></button>
+    <button type="button" data-f="del">Delivered<span class="n" id="nDel">0</span></button>
+    <button type="button" data-f="can">Cancelled<span class="n" id="nCan">0</span></button>
+  </div>
+  <div id="list"><div class="ord-empty">Loading your orders…</div></div>
+  <button class="btn outline ord-loadmore hidden" type="button" id="more">Show more orders</button>
+</div></section><div id="footer"></div><script src="assets/site.js"></script><script src="assets/products.js"></script><script src="assets/app.js"></script><script src="assets/cart-ux.js"></script><script src="assets/account-ui.js"></script>
+<script>
+(function(){
+const $=s=>document.querySelector(s);
+const esc=v=>String(v==null?'':v).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const STEPS=['New','Confirmed','Out for Delivery','Delivered'], LABEL={'New':'Received','Confirmed':'Confirmed','Out for Delivery':'Out for delivery','Delivered':'Delivered','Cancelled':'Cancelled'};
+const PILL={'New':'new','Confirmed':'conf','Out for Delivery':'ofd','Delivered':'del','Cancelled':'can'};
+const PAGE=10;let all=[],filter='all',shown=PAGE;
+const kind=o=>o.status==='Delivered'?'del':o.status==='Cancelled'?'can':'open';
+const money=v=>{const n=Number(String(v).replace(/[^\d.]/g,''));return v===''||v==null?'':(isFinite(n)&&n?'৳'+n.toLocaleString('en-IN'):esc(v));};
+function card(o,i){
+  const st=LABEL[o.status]?o.status:'New',k=STEPS.indexOf(st);
+  const items=o.items||[],short=items.slice(0,2).map(esc).join(' · ')+(items.length>2?' · +'+(items.length-2)+' more':'');
+  const steps=st==='Cancelled'?'':'<div class="oc-steps">'+STEPS.map((s,j)=>'<span class="'+(j<k||(j===k&&s==='Delivered')?'done':j===k?'now':'')+'">'+LABEL[s]+'</span>').join('')+'</div>';
+  const rows=items.map(t=>{const m=/^(.*?)\s*[×x]\s*(.+)$/.exec(t);return '<tr><td>'+esc(m?m[1]:t)+'</td><td>'+esc(m?m[2]:'')+'</td></tr>';}).join('');
+  const meta=[o.delivery?'Delivery: '+esc(o.delivery):'',o.address?'Address: '+esc(o.address):'',o.note?'Note: '+esc(o.note):''].filter(Boolean).join('<br>');
+  const wa='https://wa.me/8801342117777?text='+encodeURIComponent('Hello BK Agro, about my order '+(o.id||'')+':');
+  return '<div class="oc" data-i="'+i+'"><div class="oc-top" data-t><div><div class="oc-date">'+esc(o.time||'')+'</div><div class="oc-id">Order '+esc(o.id||'')+'</div></div><span class="pill '+PILL[st]+'">'+LABEL[st]+'</span></div>'+
+    '<div class="oc-mid" data-t><div class="oc-items">'+(short||'—')+'</div><div class="oc-total">'+money(o.total)+'</div></div>'+steps+
+    '<button class="oc-toggle" type="button" data-t>Order details ▾</button>'+
+    '<div class="oc-more hidden"><table>'+rows+(o.total?'<tr><td><b>Total</b></td><td><b>'+money(o.total)+'</b></td></tr>':'')+'</table>'+(meta?'<div class="oc-meta">'+meta+'</div>':'')+
+    '<a class="oc-help" href="'+wa+'" target="_blank" rel="noopener">Questions about this order? WhatsApp us →</a></div></div>';}
+function render(){
+  const L=all.filter(o=>filter==='all'||kind(o)===filter);
+  $('#nAll').textContent=all.length;$('#nOpen').textContent=all.filter(o=>kind(o)==='open').length;$('#nDel').textContent=all.filter(o=>kind(o)==='del').length;$('#nCan').textContent=all.filter(o=>kind(o)==='can').length;
+  if(!L.length){$('#list').innerHTML='<div class="ord-empty">'+(all.length?'No orders here.':'You have no orders yet.<br><a class="btn" href="products.html" style="width:auto;margin-top:14px">Shop products →</a>')+'</div>';$('#more').classList.add('hidden');return;}
+  $('#list').innerHTML=L.slice(0,shown).map(o=>card(o,all.indexOf(o))).join('');
+  $('#more').classList.toggle('hidden',L.length<=shown);}
+$('#list').addEventListener('click',e=>{const t=e.target.closest('[data-t]');if(!t)return;const c=t.closest('.oc'),m=c.querySelector('.oc-more'),b=c.querySelector('.oc-toggle');
+  m.classList.toggle('hidden');b.textContent=m.classList.contains('hidden')?'Order details ▾':'Hide details ▴';});
+document.querySelectorAll('#filters button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#filters button').forEach(x=>x.classList.toggle('on',x===b));filter=b.dataset.f;shown=PAGE;render();});
+$('#more').onclick=()=>{shown+=PAGE;render();};
+fetch('/api/account/orders',{credentials:'same-origin'}).then(async r=>{
+  if(r.status===401){location.replace('account.html?next=orders');return;}
+  const d=await r.json().catch(()=>({}));
+  if(d.needMobile){$('#list').innerHTML='<div class="ord-empty">To see your orders, please verify your mobile number or email: sign out and sign in with a code.</div>';return;}
+  all=Array.isArray(d.orders)?d.orders:[];all.sort((x,y)=>String(y.time||'').localeCompare(String(x.time||'')));
+  if(!all.length&&d.sheetOk===false){$('#list').innerHTML='<div class="ord-empty">Could not load your orders right now. Please try again in a few minutes.</div>';return;}
+  render();
+}).catch(()=>{$('#list').innerHTML='<div class="ord-empty">Could not load your orders right now. Please try again in a few minutes.</div>';});
+})();
+</script>
+</body></html>

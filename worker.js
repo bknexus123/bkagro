@@ -535,7 +535,16 @@ async function newUser(env, fields) {
   return u;
 }
 async function sendEmailCode(env, to, code) {
-  if (!env.RESEND_API_KEY) return false;
+  // Without Resend, the code is emailed from the BK Agro Gmail through the order Apps Script.
+  if (!env.RESEND_API_KEY) {
+    if (!env.SHEET_URL || !env.SHEET_TOKEN) return false;
+    try {
+      const r = await fetch(env.SHEET_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: env.SHEET_TOKEN, action: "otpmail", to, code }) });
+      const b = await r.json().catch(() => ({}));
+      if (!b.ok) console.error("Email code (Apps Script) failed:", b.error || r.status);
+      return !!b.ok;
+    } catch (e) { console.error("Email code (Apps Script) failed:", e && e.message); return false; }
+  }
   try {
     const r = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + env.RESEND_API_KEY, "Content-Type": "application/json" },
       body: JSON.stringify({ from: env.EMAIL_FROM || "BK Agro <no-reply@bkagrobd.com>", to: [to], subject: `BK Agro code: ${code}`,
@@ -545,10 +554,17 @@ async function sendEmailCode(env, to, code) {
     return r.ok;
   } catch (e) { console.error("Email code failed:", e && e.message); return false; }
 }
+// Email codes: on with Resend, or through the Apps Script Gmail once KV key "cfg:emailcode" is "on"
+// (set after the owner allows the script to send email).
+async function emailCodeOn(env) {
+  if (env.RESEND_API_KEY) return true;
+  if (!env.SHEET_URL || !env.SHEET_TOKEN || !env.BK_KV) return false;
+  try { return (await env.BK_KV.get("cfg:emailcode")) === "on"; } catch { return false; }
+}
 const resp = (data, status = 200, cookie = null) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...(cookie ? { "Set-Cookie": cookie } : {}) } });
 
 async function handleAccount(request, env, path) {
-  if (path === "/api/account/config") return resp({ ok: true, enabled: !!env.BK_KV, emailCode: !!env.RESEND_API_KEY, smsCode: !!(env.SMS_API_KEY && env.SMS_MASK) });
+  if (path === "/api/account/config") return resp({ ok: true, enabled: !!env.BK_KV, emailCode: await emailCodeOn(env), smsCode: !!(env.SMS_API_KEY && env.SMS_MASK) });
   if (!env.BK_KV) return resp({ ok: false, error: "Accounts are not switched on yet." }, 503);
   if (path === "/api/account/logout") return resp({ ok: true }, 200, `${USER_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`);
   if (request.method !== "POST" && path !== "/api/account/me" && path !== "/api/account/orders") return resp({ ok: false, error: "Use POST." }, 405);
@@ -559,8 +575,7 @@ async function handleAccount(request, env, path) {
     const channel = d.channel === "email" ? "email" : "sms";
     const to = channel === "email" ? normEmail(d.to) : String(d.to || "").replace(/\D/g, "").replace(/^88/, "");
     if (channel === "email" ? !okEmail(to) : !okMobile(to)) return resp({ ok: false, error: channel === "email" ? "Please enter a valid email." : "Please enter a valid 11-digit mobile number." }, 400);
-    if (channel === "email" && !env.RESEND_API_KEY) return resp({ ok: false, error: "Email codes are not available yet. Please sign in with your mobile or password." }, 503);
-    if (d.purpose === "login-email" && !(await findUser(env, "email", to))) return resp({ ok: false, error: "No account uses this email. Please sign up with your mobile number." }, 404);
+    if (channel === "email" && !(await emailCodeOn(env))) return resp({ ok: false, error: "Email codes are not available yet. Please sign in with your mobile or password." }, 503);
     const day = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
     if (await env.BK_KV.get(`rl1:${channel}:${to}`)) return resp({ ok: false, error: "Please wait 1 minute and try again.", wait: 60 }, 429);
     const sent = Number(await env.BK_KV.get(`rld:${channel}:${to}:${day}`)) || 0;
@@ -598,18 +613,21 @@ async function handleAccount(request, env, path) {
     } else {
       u = await findUser(env, "email", to);
       if (!u && me) { u = me; u.email = to; u.emailVerified = true; await saveUser(env, u); await env.BK_KV.put("idx:email:" + to, u.id); }
-      if (!u) return resp({ ok: false, error: "No account uses this email." }, 404);
-      if (!u.emailVerified) { u.emailVerified = true; await saveUser(env, u); }
+      if (!u) { u = await newUser(env, { email: to, emailVerified: true, name: clip(d.name, 80) }); created = true;
+        if (d.password && String(d.password).length >= 6) { u.salt = randHex(16); u.passHash = await pbkdf2(String(d.password), u.salt); await saveUser(env, u); } }
+      else if (!u.emailVerified) { u.emailVerified = true; await saveUser(env, u); }
     }
     return resp({ ok: true, created, user: publicUser(u) }, 200, await userCookie(env, u.id));
   }
 
-  // 3) Email + password.
+  // 3) Password sign-in with email OR mobile number.
   if (path === "/api/account/login") {
-    const email = normEmail(d.email);
-    const u = okEmail(email) ? await findUser(env, "email", email) : null;
+    const raw = String(d.id || d.email || "").trim();
+    const mob = raw.replace(/[\s-]/g, "").replace(/^\+?88/, "");
+    const email = normEmail(raw);
+    const u = okMobile(mob) ? await findUser(env, "mobile", mob) : okEmail(email) ? await findUser(env, "email", email) : null;
     const good = u && u.passHash && sameText(await pbkdf2(String(d.password || ""), u.salt), u.passHash);
-    if (!good) { await new Promise(r => setTimeout(r, 700)); return resp({ ok: false, error: "Wrong email or password. Forgot it? Sign in with a mobile code and set a new password." }, 401); }
+    if (!good) { await new Promise(r => setTimeout(r, 700)); return resp({ ok: false, error: "Wrong mobile/email or password. Forgot it? Sign in with a code and set a new password." }, 401); }
     return resp({ ok: true, user: publicUser(u) }, 200, await userCookie(env, u.id));
   }
 
@@ -630,7 +648,6 @@ async function handleAccount(request, env, path) {
     }
     if (d.password !== undefined && d.password !== "") {
       if (String(d.password).length < 6) return resp({ ok: false, error: "Password must be at least 6 characters." }, 400);
-      if (!u.email) return resp({ ok: false, error: "Add an email first to sign in with a password." }, 400);
       u.salt = randHex(16); u.passHash = await pbkdf2(String(d.password), u.salt);
     }
     await saveUser(env, u);
@@ -638,10 +655,11 @@ async function handleAccount(request, env, path) {
   }
 
   if (path === "/api/account/orders") {
-    if (!u.mobile || !u.mobileVerified) return resp({ ok: true, orders: [], needMobile: true });
+    const mobile = u.mobile && u.mobileVerified ? u.mobile : "", email = u.email && u.emailVerified ? u.email : "";
+    if (!mobile && !email) return resp({ ok: true, orders: [], needMobile: true });
     if (!env.SHEET_URL || !env.SHEET_TOKEN) return resp({ ok: true, orders: [] });
     try {
-      const r = await fetch(env.SHEET_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: env.SHEET_TOKEN, action: "orders", mobile: u.mobile }) });
+      const r = await fetch(env.SHEET_URL, { method: "POST", redirect: "follow", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: env.SHEET_TOKEN, action: "orders", mobile, email }) });
       const body = await r.json().catch(() => ({}));
       return resp({ ok: true, orders: Array.isArray(body.orders) ? body.orders : [], sheetOk: !!body.ok });
     } catch (e) { console.error("Order history failed:", e && e.message); return resp({ ok: true, orders: [], sheetOk: false }); }
